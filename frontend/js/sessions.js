@@ -38,7 +38,7 @@ function updateCompletedSessionCount() {
     if (!countEl) return
     const completedCount = Object.values(calendarData)
         .flat()
-        .filter(session => session.completed).length
+        .filter(session => session.completed && (session.sport || "running") === selectedSport).length
     countEl.textContent = String(completedCount)
 }
 
@@ -104,6 +104,7 @@ async function renderCalendar(year, month) {
                 title.className = "session-dot-title"
                 title.innerText = s.title
                 row.appendChild(title)
+                row.insertAdjacentHTML("afterbegin", sportIcon(s.sport || "running"))
 
                 cell.appendChild(row)
             })
@@ -161,18 +162,17 @@ function renderSessionCard(s){
 
     const checkIcon = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`
     const clockIcon = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>`
-    const runIcon = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="17" cy="5" r="2"/><path d="m14 22 2-9-3-3 1-6M9 15l3-3 4 1M6 22l3-6"/></svg>`
     const timerIcon = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>`
     const noteIcon = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`
 
     const statusMarkup = s.completed
         ? `<span class="status-badge completed">${checkIcon} Done</span>
-           <span class="session-volume">${runIcon} ${s.distance_km.toFixed(1)} km &nbsp;·&nbsp; ${timerIcon} ${s.duration_min} min</span>`
+           <span class="session-volume">${s.distance_km.toFixed(1)} km &nbsp;·&nbsp; ${timerIcon} ${s.duration_min} min</span>`
         : `<span class="status-badge pending">${clockIcon} Pending</span>`
 
     return `
         <div class="session-header">
-            <div class="session-title">${htmlEscape(s.title)}</div>
+            <div class="session-title">${sportIcon(s.sport || "running")} ${htmlEscape(s.title)}</div>
             <div style="display:flex; align-items:center;">
                 ${statusMarkup}
             </div>
@@ -225,7 +225,8 @@ async function addSession() {
             description: desc,
             date: date,
             completed: false,
-            notes: ""
+            notes: "",
+            sport: document.getElementById("session-sport").value
         })
     })
 
@@ -349,6 +350,11 @@ function editSession(id) {
     descField.innerHTML = `<label>Description</label><input id="edit-desc-${id}" value="${htmlEscape(session.description)}">`
     form.appendChild(descField)
 
+    const sportField = document.createElement('div')
+    sportField.className = 'session-edit-field'
+    sportField.innerHTML = `<label>Sport</label><select id="edit-sport-${id}" class="sport-select"><option value="running" ${(session.sport || "running") === "running" ? "selected" : ""}>Running</option><option value="cycling" ${session.sport === "cycling" ? "selected" : ""}>Cycling</option></select>`
+    form.appendChild(sportField)
+
     if (session.completed) {
         const distField = document.createElement('div')
         distField.className = 'session-edit-field'
@@ -404,6 +410,7 @@ async function saveSessionEdit(id) {
     const note = document.getElementById(`edit-note-${id}`)?.value || ''
     const distance = parseFloat(document.getElementById(`edit-dist-${id}`)?.value || 0)
     const duration = parseInt(document.getElementById(`edit-dur-${id}`)?.value || 0)
+    const sport = document.getElementById(`edit-sport-${id}`)?.value || "running"
 
     await authFetch(`/api/sessions/${id}`, {
         method: 'PUT',
@@ -413,7 +420,8 @@ async function saveSessionEdit(id) {
             description,
             note,
             distance_km: distance,
-            duration_min: duration
+            duration_min: duration,
+            sport
         })
     })
 

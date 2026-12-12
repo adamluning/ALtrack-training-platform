@@ -23,7 +23,6 @@ async function loadPersonalBests() {
     container.appendChild(header)
 
     if (pbs) {
-        pbs.sort((a, b) => a.distance - b.distance)
         pbs.forEach(pb => {
             const div = document.createElement("div")
             div.id = `pb-row-${pb.id}`
@@ -39,7 +38,7 @@ function renderPBCard(pb) {
 
     return `
     <div class="pb-card">
-        <div class="pb-col pb-col-distance"><b>${pb.distance} km</b></div>
+        <div class="pb-col pb-col-distance">${sportIcon(pb.sport || "running")} <b>${htmlEscape(pb.distance)}</b></div>
         <div class="pb-col pb-col-time">${pb.time}</div>
         <div class="pb-col pb-col-actions">
             <div class="row-menu">
@@ -80,12 +79,16 @@ function editPersonalBest(id) {
         <div class="pb-edit-row">
             <div class="pb-edit-fields">
                 <div class="session-edit-field">
-                    <label>Distance (km)</label>
-                    <input id="edit-pb-distance-${id}" type="number" min="0" step="0.1" value="${pb.distance}">
+                    <label>Distance or event</label>
+                    <input id="edit-pb-distance-${id}" type="text" value="${htmlEscape(pb.distance)}">
                 </div>
                 <div class="session-edit-field">
                     <label>Time (hh:mm:ss)</label>
                     <input id="edit-pb-time-${id}" type="text" value="${htmlEscape(pb.time)}">
+                </div>
+                <div class="session-edit-field">
+                    <label>Sport</label>
+                    <select id="edit-pb-sport-${id}" class="sport-select"><option value="running" ${(pb.sport || "running") === "running" ? "selected" : ""}>Running</option><option value="cycling" ${pb.sport === "cycling" ? "selected" : ""}>Cycling</option></select>
                 </div>
             </div>
             <div class="pb-edit-actions">
@@ -102,8 +105,9 @@ function cancelEditPersonalBest() {
 }
 
 async function savePersonalBestEdit(id) {
-    const distance = parseFloat(document.getElementById(`edit-pb-distance-${id}`)?.value)
+    const distance = document.getElementById(`edit-pb-distance-${id}`)?.value.trim() || ''
     const time = document.getElementById(`edit-pb-time-${id}`)?.value || ''
+    const sport = document.getElementById(`edit-pb-sport-${id}`)?.value || "running"
 
     if (!distance || !time) {
         setAppMessage("Fill both PB distance and time.")
@@ -117,7 +121,7 @@ async function savePersonalBestEdit(id) {
     await authFetch(`/api/pbs/${id}`, {
         method: 'PUT',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ distance, time })
+        body: JSON.stringify({ distance, time, sport })
     })
 
     loadPersonalBests()
@@ -135,8 +139,9 @@ async function addPersonalBest() {
         return
     }
 
-    const distance = parseFloat(document.getElementById("pb-distance").value)
+    const distance = document.getElementById("pb-distance").value.trim()
     let time = document.getElementById("pb-time").value
+    const sport = document.getElementById("pb-sport").value
 
     if(!distance || !time){
         setAppMessage("Fill both PB distance and time.")
@@ -152,8 +157,9 @@ async function addPersonalBest() {
         method: "POST",
         headers: {"Content-Type":"application/json"},
         body: JSON.stringify({
-            distance: distance,
+            distance,
             time: time,
+            sport
         })
     })
 

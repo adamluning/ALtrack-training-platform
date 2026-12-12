@@ -1,0 +1,3 @@
+ALTER TABLE pbs DROP COLUMN sport;
+ALTER TABLE goals DROP COLUMN sport;
+ALTER TABLE sessions DROP COLUMN sport;

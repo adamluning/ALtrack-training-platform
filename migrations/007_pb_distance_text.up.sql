@@ -1,0 +1,2 @@
+ALTER TABLE pbs
+    ALTER COLUMN distance TYPE TEXT USING distance::TEXT;

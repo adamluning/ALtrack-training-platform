@@ -29,10 +29,10 @@ import (
 	"train-platform/internal/db"
 )
 
-func CreateSession(userID int, title, desc string, date time.Time, completed bool, notes string, distance_km float64, duration_min int) error {
-	query := `INSERT INTO sessions (user_id, title, description, session_date, completed, notes, distance_km, duration_min)
-	          VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`
-	_, err := db.DB.Exec(query, userID, title, desc, date, completed, notes, distance_km, duration_min)
+func CreateSession(userID int, title, desc string, date time.Time, completed bool, notes string, distance_km float64, duration_min int, sport string) error {
+	query := `INSERT INTO sessions (user_id, title, description, session_date, completed, notes, distance_km, duration_min, sport)
+	          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`
+	_, err := db.DB.Exec(query, userID, title, desc, date, completed, notes, distance_km, duration_min, sport)
 	if err != nil {
 		log.Println("CreateSession DB error:", err)
 	}
@@ -41,7 +41,7 @@ func CreateSession(userID int, title, desc string, date time.Time, completed boo
 
 func GetSessionsGroupedByDay(userID, year, month int) (map[string][]Session, error) {
 	query := `
-		SELECT id, title, description, session_date, completed, notes, distance_km, duration_min
+		SELECT id, title, description, session_date, completed, notes, distance_km, duration_min, sport
 		FROM sessions
 		WHERE user_id=$1
 		AND EXTRACT(YEAR FROM session_date)=$2
@@ -60,7 +60,7 @@ func GetSessionsGroupedByDay(userID, year, month int) (map[string][]Session, err
 		var s Session
 		var date time.Time
 
-		err := rows.Scan(&s.ID, &s.Title, &s.Description, &date, &s.Completed, &s.Notes, &s.DistanceKm, &s.DurationMin)
+		err := rows.Scan(&s.ID, &s.Title, &s.Description, &date, &s.Completed, &s.Notes, &s.DistanceKm, &s.DurationMin, &s.Sport)
 		if err != nil {
 			return nil, err
 		}
@@ -73,7 +73,7 @@ func GetSessionsGroupedByDay(userID, year, month int) (map[string][]Session, err
 }
 
 func GetSessionsByMonth(userID, year, month int) ([]Session, error) {
-	query := `SELECT id, title, description, session_date, completed, notes
+	query := `SELECT id, title, description, session_date, completed, notes, sport
 			  FROM sessions
 			  WHERE user_id=$1
 			  AND EXTRACT(YEAR FROM session_date)=$2
@@ -92,7 +92,7 @@ func GetSessionsByMonth(userID, year, month int) ([]Session, error) {
 		var s Session
 		var date time.Time
 
-		err := rows.Scan(&s.ID, &s.Title, &s.Description, &date, &s.Completed, &s.Notes)
+		err := rows.Scan(&s.ID, &s.Title, &s.Description, &date, &s.Completed, &s.Notes, &s.Sport)
 		if err != nil {
 			return nil, err
 		}
@@ -113,15 +113,16 @@ func CompleteSession(userID int, id int64, distance_km float64, duration_min int
 	return err
 }
 
-func UpdateSession(userID int, id int64, title, desc, notes string, distance_km float64, duration_min int) error {
+func UpdateSession(userID int, id int64, title, desc, notes string, distance_km float64, duration_min int, sport string) error {
 	query := `UPDATE sessions
 			  SET title=$1,
 				  description=$2,
 				  notes=$3,
 				  distance_km=$4,
-				  duration_min=$5
-			  WHERE user_id=$6 AND id=$7`
-	_, err := db.DB.Exec(query, title, desc, notes, distance_km, duration_min, userID, id)
+				  duration_min=$5,
+				  sport=$6
+			  WHERE user_id=$7 AND id=$8`
+	_, err := db.DB.Exec(query, title, desc, notes, distance_km, duration_min, sport, userID, id)
 	return err
 }
 
@@ -137,10 +138,10 @@ func DeleteSession(userID int, id int64) error {
 	return err
 }
 
-func CreateGoal(userID int, title, target string, date time.Time) error {
-	query := `INSERT INTO goals (user_id, title, target, end_date)
-	          VALUES ($1,$2,$3,$4)`
-	_, err := db.DB.Exec(query, userID, title, target, date)
+func CreateGoal(userID int, title, target string, date time.Time, sport string) error {
+	query := `INSERT INTO goals (user_id, title, target, end_date, sport)
+	          VALUES ($1,$2,$3,$4,$5)`
+	_, err := db.DB.Exec(query, userID, title, target, date, sport)
 	if err != nil {
 		log.Println("CreateGoal DB error:", err)
 	}
@@ -148,7 +149,7 @@ func CreateGoal(userID int, title, target string, date time.Time) error {
 }
 
 func GetGoalsByYear(userID, year int) ([]Goal, error) {
-	query := `SELECT id, title, target, end_date, status
+	query := `SELECT id, title, target, end_date, status, sport
 			  FROM goals
 			  WHERE user_id=$1 AND EXTRACT(YEAR FROM end_date)=$2
 			  ORDER BY end_date`
@@ -165,7 +166,7 @@ func GetGoalsByYear(userID, year int) ([]Goal, error) {
 		var g Goal
 		var date time.Time
 
-		err := rows.Scan(&g.ID, &g.Title, &g.Target, &date, &g.Status)
+		err := rows.Scan(&g.ID, &g.Title, &g.Target, &date, &g.Status, &g.Sport)
 		if err != nil {
 			return nil, err
 		}
@@ -182,13 +183,14 @@ func UpdateGoalStatus(userID int, id int64, status string) error {
 	return err
 }
 
-func UpdateGoal(userID int, id int64, title, target, endDate string) error {
+func UpdateGoal(userID int, id int64, title, target, endDate, sport string) error {
 	query := `UPDATE goals
 			  SET title=$1,
 				  target=$2,
-				  end_date=$3
-			  WHERE user_id=$4 AND id=$5`
-	_, err := db.DB.Exec(query, title, target, endDate, userID, id)
+				  end_date=$3,
+				  sport=$4
+			  WHERE user_id=$5 AND id=$6`
+	_, err := db.DB.Exec(query, title, target, endDate, sport, userID, id)
 	return err
 }
 
@@ -198,7 +200,7 @@ func DeleteGoal(userID int, id int64) error {
 	return err
 }
 
-func GetMonthlyStats(userID, year, month int) (float64, int, error) {
+func GetMonthlyStats(userID, year, month int, sport string) (float64, int, error) {
 	query := `SELECT 
 			  	  COALESCE(SUM(distance_km),0),
 				  COALESCE(SUM(duration_min),0)
@@ -206,8 +208,9 @@ func GetMonthlyStats(userID, year, month int) (float64, int, error) {
 			  WHERE user_id=$1
 			  AND completed=true
 			  AND EXTRACT(YEAR FROM session_date)=$2
-			  AND EXTRACT(MONTH FROM session_date)=$3`
-	row := db.DB.QueryRow(query, userID, year, month)
+			  AND EXTRACT(MONTH FROM session_date)=$3
+			  AND sport=$4`
+	row := db.DB.QueryRow(query, userID, year, month, sport)
 
 	var totalDistance float64
 	var totalDuration int
@@ -215,7 +218,7 @@ func GetMonthlyStats(userID, year, month int) (float64, int, error) {
 	return totalDistance, totalDuration, err
 }
 
-func GetYearlyStats(userID, year int) ([]MonthlyVolume, error) {
+func GetYearlyStats(userID, year int, sport string) ([]MonthlyVolume, error) {
 	query := `SELECT 
 				  EXTRACT(MONTH FROM session_date)::int AS month,
 				  COALESCE(SUM(distance_km),0) AS distance_km,
@@ -224,9 +227,10 @@ func GetYearlyStats(userID, year int) ([]MonthlyVolume, error) {
 			  WHERE user_id=$1
 			  AND completed = true
 			  AND EXTRACT(YEAR FROM session_date) = $2
+			  AND sport = $3
 			  GROUP BY month
 			  ORDER BY month`
-	rows, err := db.DB.Query(query, userID, year)
+	rows, err := db.DB.Query(query, userID, year, sport)
 
 	if err != nil {
 		return nil, err
@@ -240,12 +244,14 @@ func GetYearlyStats(userID, year int) ([]MonthlyVolume, error) {
 			Month:       m,
 			DistanceKm:  0,
 			DurationMin: 0,
+			Sport:       sport,
 		}
 	}
 
 	for rows.Next() {
 		var m MonthlyVolume
 		m.Year = year
+		m.Sport = sport
 		if err := rows.Scan(&m.Month, &m.DistanceKm, &m.DurationMin); err != nil {
 			return nil, err
 		}
@@ -260,7 +266,7 @@ func GetYearlyStats(userID, year int) ([]MonthlyVolume, error) {
 	return result, nil
 }
 
-func GetWeeklyStats(userID, year int) ([]WeeklyVolume, error) {
+func GetWeeklyStats(userID, year int, sport string) ([]WeeklyVolume, error) {
 	query := `SELECT
 				  EXTRACT(WEEK FROM session_date)::int AS week,
 				  COALESCE(SUM(distance_km),0) AS distance_km,
@@ -270,9 +276,10 @@ func GetWeeklyStats(userID, year int) ([]WeeklyVolume, error) {
 			  AND completed=true
 			  AND session_date >= make_date($2, 1, 1)
 			  AND session_date < make_date($2 + 1, 1, 1)
+			  AND sport = $3
 			  GROUP BY EXTRACT(WEEK FROM session_date)
 			  ORDER BY week`
-	rows, err := db.DB.Query(query, userID, year)
+	rows, err := db.DB.Query(query, userID, year, sport)
 	if err != nil {
 		return nil, err
 	}
@@ -280,12 +287,13 @@ func GetWeeklyStats(userID, year int) ([]WeeklyVolume, error) {
 
 	weekMap := make(map[int]WeeklyVolume, 53)
 	for week := 1; week <= 53; week++ {
-		weekMap[week] = WeeklyVolume{Year: year, Week: week}
+		weekMap[week] = WeeklyVolume{Year: year, Week: week, Sport: sport}
 	}
 
 	for rows.Next() {
 		var volume WeeklyVolume
 		volume.Year = year
+		volume.Sport = sport
 		if err := rows.Scan(&volume.Week, &volume.DistanceKm, &volume.DurationMin); err != nil {
 			return nil, err
 		}
@@ -302,10 +310,10 @@ func GetWeeklyStats(userID, year int) ([]WeeklyVolume, error) {
 	return result, nil
 }
 
-func CreatePB(userID int, distance float64, time string) error {
-	query := `INSERT INTO pbs (user_id, distance, time)
-	          VALUES ($1,$2,$3)`
-	_, err := db.DB.Exec(query, userID, distance, time)
+func CreatePB(userID int, distance, time, sport string) error {
+	query := `INSERT INTO pbs (user_id, distance, time, sport)
+	          VALUES ($1,$2,$3,$4)`
+	_, err := db.DB.Exec(query, userID, distance, time, sport)
 	if err != nil {
 		log.Println("CreatePB DB error:", err)
 	}
@@ -313,7 +321,7 @@ func CreatePB(userID int, distance float64, time string) error {
 }
 
 func GetPBs(userID int) ([]PB, error) {
-	query := `SELECT id, distance, time::text
+	query := `SELECT id, distance, time::text, sport
 			  FROM pbs
 			  WHERE user_id=$1`
 	rows, err := db.DB.Query(query, userID)
@@ -329,7 +337,7 @@ func GetPBs(userID int) ([]PB, error) {
 		var pb PB
 		var timeStr string
 
-		err := rows.Scan(&pb.ID, &pb.Distance, &timeStr)
+		err := rows.Scan(&pb.ID, &pb.Distance, &timeStr, &pb.Sport)
 		if err != nil {
 			return nil, err
 		}
@@ -340,12 +348,13 @@ func GetPBs(userID int) ([]PB, error) {
 	return pbs, nil
 }
 
-func UpdatePB(userID int, id int64, distance float64, time string) error {
+func UpdatePB(userID int, id int64, distance, time, sport string) error {
 	query := `UPDATE pbs
 			  SET distance=$1,
-				  time=$2
-			  WHERE user_id=$3 AND id=$4`
-	_, err := db.DB.Exec(query, distance, time, userID, id)
+				  time=$2,
+				  sport=$3
+			  WHERE user_id=$4 AND id=$5`
+	_, err := db.DB.Exec(query, distance, time, sport, userID, id)
 	return err
 }
 

@@ -57,7 +57,7 @@ function renderGoalCard(g) {
 
     return `
     <div class="goal-card">
-        <div class="goal-col goal-col-title"><b>${htmlEscape(g.title)}</b></div>
+        <div class="goal-col goal-col-title">${sportIcon(g.sport || "running")} <b>${htmlEscape(g.title)}</b></div>
         <div class="goal-col goal-col-target">${htmlEscape(g.target)}</div>
         <div class="goal-col goal-col-end">${htmlEscape(g.end_date)}</div>
         <div class="goal-col goal-col-status"><span class="goal-status${status === "completed" ? " is-completed" : status === "closed" ? " is-not-completed" : ""}">${statusText}</span></div>
@@ -135,6 +135,10 @@ function editGoal(id) {
                     <label>End date</label>
                     <input id="edit-goal-date-${id}" type="date" value="${htmlEscape(goal.end_date)}">
                 </div>
+                <div class="session-edit-field">
+                    <label>Sport</label>
+                    <select id="edit-goal-sport-${id}" class="sport-select"><option value="running" ${(goal.sport || "running") === "running" ? "selected" : ""}>Running</option><option value="cycling" ${goal.sport === "cycling" ? "selected" : ""}>Cycling</option></select>
+                </div>
             </div>
             <div class="goal-edit-actions">
                 <button class="btn-secondary" onclick="cancelEditGoal()">Cancel</button>
@@ -153,6 +157,7 @@ async function saveGoalEdit(id) {
     const title = document.getElementById(`edit-goal-title-${id}`)?.value || ''
     const target = document.getElementById(`edit-goal-target-${id}`)?.value || ''
     const end_date = document.getElementById(`edit-goal-date-${id}`)?.value || ''
+    const sport = document.getElementById(`edit-goal-sport-${id}`)?.value || "running"
 
     if (!title || !target || !end_date) {
         setAppMessage("Fill all goal fields.")
@@ -162,7 +167,7 @@ async function saveGoalEdit(id) {
     await authFetch(`/api/goals/${id}`, {
         method: 'PUT',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ title, target, end_date })
+        body: JSON.stringify({ title, target, end_date, sport })
     })
 
     loadGoals()
@@ -179,6 +184,7 @@ async function addGoal() {
 
     const title = document.getElementById("goal-title").value
     const target = document.getElementById("goal-target").value
+    const sport = document.getElementById("goal-sport").value
     let date = document.getElementById("goal-date").value
 
     if (!date) {
@@ -197,7 +203,8 @@ async function addGoal() {
         body: JSON.stringify({
             title: title,
             target: target,
-            end_date: date
+            end_date: date,
+            sport
         })
     })
 

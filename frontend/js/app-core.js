@@ -6,6 +6,7 @@ let isGuest = localStorage.getItem("isGuest") === "true"
 
 let currentYear = new Date().getFullYear()
 let currentMonth = new Date().getMonth() + 1
+let selectedSport = localStorage.getItem("selected_sport") === "cycling" ? "cycling" : "running"
 
 let calendarData = {}
 let selectedDate = null
@@ -31,12 +32,15 @@ let guestCalendarData = {}
 let guestGoals = []
 let guestPBs = []
 let guestYearlyStats = {}
+let guestCyclingYearlyStats = {}
 let guestMonthlyStats = { monthly_distance_km: 0, monthly_duration_min: 0 }
 let monthlyChart = null
 let yearlyChart = null
 let cachedMonthlyChartInputs = null // { safeDist, safeDur, distanceGoal, durationGoal }
 let cachedYearlyStatsByYear = null // { year: [ {distance_km, duration_min} x12 ], ... }
 let yearlyStatsRequestId = 0
+let monthlyStatsRequestId = 0
+let overviewStatsRequestId = 0
 let monthlyChartResizeObserver = null
 let yearlyHiddenYears = new Set()
 
@@ -88,6 +92,7 @@ function prepareGuestSampleData() {
     guestCalendarData[today] = [
         {
             id: "guest-1",
+            sport: "running",
             title: "Recovery run",
             description: "Easy recovery run.",
             date: today,
@@ -98,6 +103,7 @@ function prepareGuestSampleData() {
     guestCalendarData[preDate] = [
         {
             id: "guest-2",
+            sport: "running",
             title: "Threshold session",
             description: "10 km tempo with steady pace.",
             date: preDate,
@@ -107,17 +113,28 @@ function prepareGuestSampleData() {
             notes: "Strong finish, felt controlled.",
         }
     ]
+    guestCalendarData[preDate].push({
+        id: "guest-3",
+        sport: "cycling",
+        title: "Endurance ride",
+        description: "Steady ride on rolling roads.",
+        date: preDate,
+        completed: true,
+        distance_km: 32,
+        duration_min: 74,
+        notes: "Kept a comfortable pace."
+    })
 
     guestGoals = [
-        { id: "goal-1", title: "Run 600 km this year", target: "600 km", end_date: `${now.getFullYear()}-12-31` },
-        { id: "goal-2", title: "Hit 50 training hours", target: "50 h", end_date: `${now.getFullYear()}-12-31` },
-        { id: "goal-3", title: "Set new PB at 5k race", target: "Sub 25 min", end_date: `${now.getFullYear()}-09-30` }
+        { id: "goal-1", sport: "running", title: "Run 600 km this year", target: "600 km", end_date: `${now.getFullYear()}-12-31` },
+        { id: "goal-2", sport: "cycling", title: "Ride 2,000 km", target: "2,000 km", end_date: `${now.getFullYear()}-12-31` },
+        { id: "goal-3", sport: "running", title: "Set new PB at 5k race", target: "Sub 25 min", end_date: `${now.getFullYear()}-09-30` }
     ]
 
     guestPBs = [
-        { id: "pb-1", distance: 5, time: "00:26:05" },
-        { id: "pb-2", distance: 10, time: "00:54:30" },
-        { id: "pb-3", distance: 21.1, time: "01:57:45" }
+        { id: "pb-1", sport: "running", distance: "5 km", time: "00:26:05" },
+        { id: "pb-2", sport: "running", distance: "10 km", time: "00:54:30" },
+        { id: "pb-3", sport: "cycling", distance: "40 km time trial", time: "01:05:00" }
     ]
 
     const baseDistances = [32, 38, 44, 52, 61, 70, 76, 74, 66, 54, 44, 36]
@@ -132,6 +149,7 @@ function prepareGuestSampleData() {
     }
 
     guestYearlyStats = {}
+    guestCyclingYearlyStats = {}
     selectedYears.forEach(year => {
         const rng = seededRng(year * 1234567)
         guestYearlyStats[year] = baseDistances.map((distance, monthIndex) => {
@@ -151,6 +169,10 @@ function prepareGuestSampleData() {
                 return { distance_km: 0, duration_min: 0 }
             }
         })
+        guestCyclingYearlyStats[year] = guestYearlyStats[year].map(month => ({
+            distance_km: Number((month.distance_km * 3.2).toFixed(1)),
+            duration_min: Math.round(month.duration_min * 2.4)
+        }))
     })
 
     const currentMonthIndex = now.getMonth()
@@ -174,8 +196,8 @@ function getIsoWeekNumber(year, monthIndex, day) {
     return 1 + Math.round((date - firstThursday) / 604800000)
 }
 
-function buildGuestWeeklyStats(year) {
-    const months = guestYearlyStats[year] || []
+function buildGuestWeeklyStats(year, yearlyStats = guestYearlyStats) {
+    const months = yearlyStats[year] || []
     const weeks = Array.from({ length: 53 }, (_, index) => ({
         year,
         week: index + 1,
@@ -225,6 +247,7 @@ function bootApp(){
     }
 
     updateTopbar()
+    bindSportSelector()
     loadCalendar()
     loadGoals()
     loadStats()
@@ -233,6 +256,36 @@ function bootApp(){
     bindYearlySegmentedControl("[data-metric]", () => renderYearlyChart())
     bindYearlySegmentedControl("[data-resolution]", () => loadYearlyStats())
     loadPersonalBests()
+}
+
+function bindSportSelector() {
+    document.querySelectorAll(".sport-option").forEach(button => {
+        const selected = button.dataset.sport === selectedSport
+        button.classList.toggle("is-active", selected)
+        button.setAttribute("aria-pressed", String(selected))
+        button.onclick = () => {
+            selectedSport = button.dataset.sport
+            localStorage.setItem("selected_sport", selectedSport)
+            document.querySelectorAll(".sport-option").forEach(option => {
+                const active = option.dataset.sport === selectedSport
+                option.classList.toggle("is-active", active)
+                option.setAttribute("aria-pressed", String(active))
+            })
+            loadStats()
+            loadOverviewStats()
+            const now = new Date()
+            if (currentYear === now.getFullYear() && currentMonth === now.getMonth() + 1) {
+                updateCompletedSessionCount()
+            }
+        }
+    })
+}
+
+function sportIcon(sport) {
+    if (sport === "cycling") {
+        return `<span class="sport-icon sport-icon-cycling" title="Cycling" aria-label="Cycling"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="17" r="4"/><circle cx="18" cy="17" r="4"/><path d="m6 17 4-8h4l4 8M9 13h6m-5-4-2-2m4 0h3"/></svg></span>`
+    }
+    return `<span class="sport-icon sport-icon-running" title="Running" aria-label="Running"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="17" cy="5" r="2"/><path d="m14 22 2-9-3-3 1-6M9 15l3-3 4 1M6 22l3-6"/></svg></span>`
 }
 
 function bindYearlySegmentedControl(optionSelector, onChange) {
@@ -254,13 +307,17 @@ function applyGuestReadOnlyUI() {
     const selectors = [
         "#show-add-goal-button",
         "#add-goal-panel input",
+        "#add-goal-panel select",
         "#add-goal-panel button",
         "#add-session-panel input",
+        "#add-session-panel select",
         "#add-session-panel button",
         "#manual-volume input",
+        "#manual-volume select",
         "#manual-volume button",
         "#show-manual-volume-button",
         "#pb-panel input",
+        "#pb-panel select",
         "#pb-panel button",
         "#goals-list button",
         "#pb-list button",
@@ -270,7 +327,7 @@ function applyGuestReadOnlyUI() {
 
     selectors.forEach(selector => {
         document.querySelectorAll(selector).forEach(el => {
-            if (el.tagName === "BUTTON" || el.tagName === "INPUT") {
+            if (el.tagName === "BUTTON" || el.tagName === "INPUT" || el.tagName === "SELECT") {
                 el.disabled = true
             }
         })
@@ -416,6 +473,7 @@ function closeAllRowMenus() {
 document.addEventListener('click', () => closeAllRowMenus())
 
 function showAddGoalForm() {
+    document.getElementById("goal-sport").value = selectedSport
     document.getElementById("add-goal-panel").style.display = "block"
     document.getElementById("show-add-goal-button").style.display = "none"
 }
@@ -426,9 +484,11 @@ function hideAddGoalForm() {
     document.getElementById("goal-title").value = ""
     document.getElementById("goal-target").value = ""
     document.getElementById("goal-date").value = ""
+    document.getElementById("goal-sport").value = selectedSport
 }
 
 function showManualVolumeForm() {
+    document.getElementById("mv-sport").value = selectedSport
     document.getElementById("manual-volume").style.display = "block"
     document.getElementById("show-manual-volume-button").style.display = "none"
 }
@@ -440,9 +500,11 @@ function hideManualVolumeForm() {
     document.getElementById("mv-month").value = ""
     document.getElementById("mv-distance").value = ""
     document.getElementById("mv-duration").value = ""
+    document.getElementById("mv-sport").value = selectedSport
 }
 
 function showAddPBForm() {
+    document.getElementById("pb-sport").value = selectedSport
     document.getElementById("add-pb-panel").style.display = "block"
     document.getElementById("show-add-pb-button").style.display = "none"
 }
@@ -452,11 +514,13 @@ function hideAddPBForm() {
     document.getElementById("show-add-pb-button").style.display = "inline-flex"
     document.getElementById("pb-distance").value = ""
     document.getElementById("pb-time").value = ""
+    document.getElementById("pb-sport").value = selectedSport
 }
 
 function showAddSessionForm() {
     const panel = document.getElementById("add-session-panel")
     panel.style.display = "block"
+    document.getElementById("session-sport").value = selectedSport
     document.getElementById("session-date").value = selectedDate || getDateString(new Date())
     panel.scrollIntoView({ behavior: "smooth", block: "center" })
     document.getElementById("session-title").focus({ preventScroll: true })
@@ -466,5 +530,6 @@ function hideAddSessionForm() {
     document.getElementById("add-session-panel").style.display = "none"
     document.getElementById("session-title").value = ""
     document.getElementById("session-desc").value = ""
+    document.getElementById("session-sport").value = selectedSport
 }
 

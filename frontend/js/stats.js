@@ -16,7 +16,7 @@ function setupChartResizeObservers() {
     }
 }
 
-async function getPreviousMonthsAverage(monthsBack = 3) {
+async function getPreviousMonthsAverage(monthsBack = 3, sport = selectedSport) {
     let year = currentYear
     let month = currentMonth
     const distances = []
@@ -30,7 +30,8 @@ async function getPreviousMonthsAverage(monthsBack = 3) {
         }
 
         if (isGuest) {
-            const monthData = guestYearlyStats[year]?.[month - 1]
+            const yearlyStats = sport === "cycling" ? guestCyclingYearlyStats : guestYearlyStats
+            const monthData = yearlyStats[year]?.[month - 1]
             const d = Number(monthData?.distance_km) || 0
             const t = Number(monthData?.duration_min) || 0
             if (d > 0) distances.push(d)
@@ -38,7 +39,7 @@ async function getPreviousMonthsAverage(monthsBack = 3) {
             continue
         }
 
-        const res = await authFetch(`/api/stats/month?year=${year}&month=${month}`)
+        const res = await authFetch(`/api/stats/month?year=${year}&month=${month}&sport=${sport}`)
         if (!res) continue
         const monthData = await res.json()
         const d = Number(monthData.monthly_distance_km) || 0
@@ -61,15 +62,18 @@ function getContentWidth(el) {
 }
 
 async function loadMonthlyStats() {
+    const requestId = ++monthlyStatsRequestId
+    const sport = selectedSport
     let data = { monthly_distance_km: 0, monthly_duration_min: 0 }
     if (isGuest) {
-        const monthData = guestYearlyStats[currentYear]?.[currentMonth - 1]
+        const yearlyStats = sport === "cycling" ? guestCyclingYearlyStats : guestYearlyStats
+        const monthData = yearlyStats[currentYear]?.[currentMonth - 1]
         data = {
             monthly_distance_km: Number(monthData?.distance_km) || 0,
             monthly_duration_min: Number(monthData?.duration_min) || 0
         }
     } else {
-        const res = await authFetch(`/api/stats/month?year=${currentYear}&month=${currentMonth}`)
+        const res = await authFetch(`/api/stats/month?year=${currentYear}&month=${currentMonth}&sport=${sport}`)
         if (!res) return
         data = await res.json()
     }
@@ -77,7 +81,8 @@ async function loadMonthlyStats() {
     const safeDist = Number(data.monthly_distance_km) || 0
     const safeDur = Number(data.monthly_duration_min) || 0
 
-    const { avgDistance, avgDuration } = await getPreviousMonthsAverage(3)
+    const { avgDistance, avgDuration } = await getPreviousMonthsAverage(3, sport)
+    if (requestId !== monthlyStatsRequestId) return
     const MIN_DISTANCE_GOAL_KM = 10
     const MIN_DURATION_GOAL_MIN = 60
 
@@ -93,17 +98,26 @@ async function loadMonthlyStats() {
 }
 
 async function loadOverviewStats() {
+    const requestId = ++overviewStatsRequestId
+    const sport = selectedSport
     let data = { monthly_distance_km: 0, monthly_duration_min: 0 }
+    const today = new Date()
     if (isGuest) {
-        data = guestMonthlyStats
+        const yearlyStats = sport === "cycling" ? guestCyclingYearlyStats : guestYearlyStats
+        const monthData = yearlyStats[today.getFullYear()]?.[today.getMonth()]
+        data = {
+            monthly_distance_km: Number(monthData?.distance_km) || 0,
+            monthly_duration_min: Number(monthData?.duration_min) || 0
+        }
     } else {
-        const today = new Date()
         const year = today.getFullYear()
         const month = today.getMonth() + 1
-        const res = await authFetch(`/api/stats/month?year=${year}&month=${month}`)
+        const res = await authFetch(`/api/stats/month?year=${year}&month=${month}&sport=${sport}`)
         if (!res) return
         data = await res.json()
     }
+
+    if (requestId !== overviewStatsRequestId) return
 
     const distance = Number(data.monthly_distance_km) || 0
     const duration = Number(data.monthly_duration_min) || 0
@@ -251,19 +265,21 @@ function renderMonthlyChart() {
 
 async function loadYearlyStats() {
     const requestId = ++yearlyStatsRequestId
+    const sport = selectedSport
     const resolution = getYearlyResolution()
     let statsByYear = {}
 
     if (isGuest) {
-        statsByYear = Object.fromEntries(Object.keys(guestYearlyStats).map(year => [
+        const yearlyStats = sport === "cycling" ? guestCyclingYearlyStats : guestYearlyStats
+        statsByYear = Object.fromEntries(Object.keys(yearlyStats).map(year => [
             year,
-            resolution === "week" ? buildGuestWeeklyStats(Number(year)) : guestYearlyStats[year]
+            resolution === "week" ? buildGuestWeeklyStats(Number(year), yearlyStats) : yearlyStats[year]
         ]))
     } else {
         for (let i = 0; i < selectedYears.length; i++) {
             const year = selectedYears[i]
             const endpoint = resolution === "week" ? "/api/stats/year/weeks" : "/api/stats/year"
-            const res = await authFetch(`${endpoint}?year=${year}`)
+            const res = await authFetch(`${endpoint}?year=${year}&sport=${sport}`)
             if (!res) return
             statsByYear[year] = await res.json()
         }
@@ -443,6 +459,7 @@ async function addMonthlyVolume() {
     const month = parseInt(document.getElementById("mv-month").value)
     const distance = parseFloat(document.getElementById("mv-distance").value)
     const duration = parseInt(document.getElementById("mv-duration").value)
+    const sport = document.getElementById("mv-sport").value
 
     if(!year || !month || !distance || !duration){
         setAppMessage("Fill all fields to add monthly volume.")
@@ -460,7 +477,8 @@ async function addMonthlyVolume() {
             year,
             month,
             distance_km:distance,
-            duration_min:duration
+            duration_min:duration,
+            sport
         })
     })
 

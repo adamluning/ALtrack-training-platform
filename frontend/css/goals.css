@@ -36,6 +36,7 @@
   min-width: 0;
   overflow-wrap:anywhere;
 }
+.goal-col-title, .pb-col-distance{display:flex;align-items:center;gap:7px;}
 .goal-col-target{
   min-width: 0;
   overflow-wrap:anywhere;

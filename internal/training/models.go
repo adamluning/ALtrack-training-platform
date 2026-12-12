@@ -1,11 +1,14 @@
 package training
 
+import "strings"
+
 type Goal struct {
 	ID      int64  `json:"id"`
 	Title   string `json:"title"`
 	Target  string `json:"target"`
 	EndDate string `json:"end_date"`
 	Status  string `json:"status"`
+	Sport   string `json:"sport"`
 }
 
 type Session struct {
@@ -17,12 +20,14 @@ type Session struct {
 	Notes       string  `json:"notes"`
 	DistanceKm  float64 `json:"distance_km"`
 	DurationMin int     `json:"duration_min"`
+	Sport       string  `json:"sport"`
 }
 
 type PB struct {
 	ID       int64   `json:"id"`
-	Distance float64 `json:"distance"`
+	Distance string  `json:"distance"`
 	Time     string  `json:"time"`
+	Sport    string  `json:"sport"`
 }
 
 type MonthlyVolume struct {
@@ -30,6 +35,18 @@ type MonthlyVolume struct {
 	Month       int     `json:"month"`
 	DistanceKm  float64 `json:"distance_km"`
 	DurationMin int     `json:"duration_min"`
+	Sport       string  `json:"sport"`
+}
+
+func NormalizeSport(sport string) (string, bool) {
+	switch strings.ToLower(strings.TrimSpace(sport)) {
+	case "", "running":
+		return "running", true
+	case "cycling":
+		return "cycling", true
+	default:
+		return "", false
+	}
 }
 
 type WeeklyVolume struct {
@@ -37,4 +54,5 @@ type WeeklyVolume struct {
 	Week        int     `json:"week"`
 	DistanceKm  float64 `json:"distance_km"`
 	DurationMin int     `json:"duration_min"`
+	Sport       string  `json:"sport"`
 }

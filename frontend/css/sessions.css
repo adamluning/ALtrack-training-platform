@@ -80,6 +80,7 @@
   min-width: 10;
   flex: 1 1 auto;
 }
+.session-dot-row .sport-icon{width:11px;height:11px;flex-basis:11px;}
 
 #day-panel{
   margin-top: var(--space-4);
@@ -90,6 +91,7 @@
 .session-create-form{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;}
 .session-create-form label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;}
 .session-create-form input{width:100%;min-width:0;}
+.session-create-form select{width:100%;min-width:0;}
 .session-create-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
 
 #day-panel h3{

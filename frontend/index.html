@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=2">
+    <link rel="stylesheet" href="css/style.css?v=3">
 </head>
 
 <body>
@@ -154,6 +154,10 @@
                     <p class="dashboard-eyebrow">MONTHLY OVERVIEW</p>
                     <h2 id="overview-title"><span id="overview-month">This month</span> at a glance</h2>
                 </div>
+                <div class="sport-selector" role="group" aria-label="Stats sport">
+                    <button type="button" class="sport-option is-active" data-sport="running" aria-pressed="true"><span class="sport-icon sport-icon-running" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="17" cy="5" r="2"/><path d="m14 22 2-9-3-3 1-6M9 15l3-3 4 1M6 22l3-6"/></svg></span>Running</button>
+                    <button type="button" class="sport-option" data-sport="cycling" aria-pressed="false"><span class="sport-icon sport-icon-cycling" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="17" r="4"/><circle cx="18" cy="17" r="4"/><path d="m6 17 4-8h4l4 8M9 13h6m-5-4-2-2m4 0h3"/></svg></span>Cycling</button>
+                </div>
             </div>
             <div class="overview-metrics">
                 <article class="overview-metric">
@@ -214,6 +218,8 @@
                         <input id="session-desc" placeholder="Distance, pace or workout details">
                         <label for="session-date">Date</label>
                         <input id="session-date" type="date">
+                        <label for="session-sport">Sport</label>
+                        <select id="session-sport" class="sport-select"><option value="running">Running</option><option value="cycling">Cycling</option></select>
                         <div class="session-create-actions">
                             <button type="submit" class="btn-primary">Save session</button>
                             <button type="button" class="btn-secondary" onclick="hideAddSessionForm()">Cancel</button>
@@ -226,6 +232,13 @@
         <section class="panel" id="yearly-panel" aria-labelledby="yearly-title">
                     <h2 id="yearly-title">Yearly volume</h2>
                     <div id="yearly-controls">
+                        <div id="yearly-sport-control">
+                            Sport
+                            <div class="sport-selector" role="group" aria-label="Stats sport">
+                                <button type="button" class="sport-option is-active" data-sport="running" aria-pressed="true"><span class="sport-icon sport-icon-running" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="17" cy="5" r="2"/><path d="m14 22 2-9-3-3 1-6M9 15l3-3 4 1M6 22l3-6"/></svg></span>Running</button>
+                                <button type="button" class="sport-option" data-sport="cycling" aria-pressed="false"><span class="sport-icon sport-icon-cycling" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="17" r="4"/><circle cx="18" cy="17" r="4"/><path d="m6 17 4-8h4l4 8M9 13h6m-5-4-2-2m4 0h3"/></svg></span>Cycling</button>
+                            </div>
+                        </div>
                         <div id="yearly-metric-control">
                             Metric
                             <div class="yearly-segmented-control" role="group" aria-label="Plot metric">
@@ -269,6 +282,7 @@
                             <input id="mv-month" type="number" min="1" max="12" placeholder="Month" style="width:90px;">
                             <input id="mv-distance" type="number" min="0" step="0.1" placeholder="Distance km">
                             <input id="mv-duration" type="number" min="0" placeholder="Duration min">
+                            <select id="mv-sport" class="sport-select"><option value="running">Running</option><option value="cycling">Cycling</option></select>
                             <button type="submit" class="btn-primary">Add</button>
                             <button type="button" class="btn-secondary" onclick="hideManualVolumeForm()">Cancel</button>
                         </form>
@@ -286,6 +300,7 @@
                         <input id="goal-title" placeholder="Title">
                         <input id="goal-target" placeholder="Target" style="width: 300px;">
                         <input id="goal-date" type="date">
+                        <select id="goal-sport" class="sport-select"><option value="running">Running</option><option value="cycling">Cycling</option></select>
                         <button type="submit" class="btn-primary">Add</button>
                         <button type="button" class="btn-secondary" onclick="hideAddGoalForm()">Cancel</button>
                     </form>
@@ -299,8 +314,9 @@
                 <div class="panel panel-nested" id="add-pb-panel" style="display:none;">
                     <h3>Add PB</h3>
                     <form id="pb-form" onsubmit="addPersonalBest(); return false;" class="inline-form">
-                        <input id="pb-distance" type="number" min="0" step="0.1" placeholder="Distance (km)">
+                        <input id="pb-distance" type="text" placeholder="Distance or event (e.g. 5 km, 10K)">
                         <input id="pb-time" type="text" placeholder="hh:mm:ss">
+                        <select id="pb-sport" class="sport-select"><option value="running">Running</option><option value="cycling">Cycling</option></select>
                         <button type="submit" class="btn-primary">Add PB</button>
                         <button type="button" class="btn-secondary" onclick="hideAddPBForm()">Cancel</button>
                     </form>
@@ -324,12 +340,12 @@
 </div>
 
 <script src="vendor/chart.umd.min.js"></script>
-<script src="js/app-core.js?v=3"></script>
+<script src="js/app-core.js?v=5"></script>
 <script src="js/auth.js?v=3"></script>
-<script src="js/sessions.js?v=3"></script>
-<script src="js/goals.js?v=3"></script>
-<script src="js/stats.js?v=3"></script>
-<script src="js/personal-bests.js?v=3"></script>
+<script src="js/sessions.js?v=4"></script>
+<script src="js/goals.js?v=4"></script>
+<script src="js/stats.js?v=4"></script>
+<script src="js/personal-bests.js?v=5"></script>
 </body>
 
 </html>

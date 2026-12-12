@@ -1,4 +1,31 @@
 /* ===== Stats ===== */
+.sport-selector{
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  padding:3px;
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:10px;
+  flex-shrink:0;
+}
+.sport-option{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  padding:7px 12px;
+  border:1px solid transparent;
+  border-radius:7px;
+  background:transparent;
+  color:var(--muted);
+  font-size:12px;
+}
+.sport-option:hover{transform:none;border-color:transparent;color:var(--text);}
+.sport-option.is-active{background:var(--accent);color:#052e16;}
+.sport-option.is-active .sport-icon{color:#052e16;}
+.sport-option .sport-icon{width:14px;height:14px;flex-basis:14px;}
+
 /* Flip switch */
 .switch {
   position: relative;
@@ -43,6 +70,14 @@ input:checked + .slider:before {
 }
 
 #yearly-resolution-control{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  color:var(--muted);
+  font-size:13px;
+}
+
+#yearly-sport-control{
   display:flex;
   align-items:center;
   gap:8px;
@@ -174,6 +209,8 @@ input:checked + .slider:before {
 }
 
 @media (max-width: 640px){
+  .overview-heading{align-items:flex-start;flex-direction:column;}
+  .sport-selector{align-self:flex-start;}
   #app-content{
     padding: var(--space-4) 4px 0;
   }
@@ -196,7 +233,7 @@ input:checked + .slider:before {
   .overview-metric strong{font-size:17px;}
   .overview-metric-label,.overview-metric-note{font-size:10px;}
   #yearly-controls{align-items:flex-start;flex-direction:column;gap:12px;}
-  #yearly-metric-control,#yearly-resolution-control{width:100%;justify-content:space-between;}
+  #yearly-sport-control,#yearly-metric-control,#yearly-resolution-control{width:100%;justify-content:space-between;}
   .secondary-panels{gap:16px;}
   #calendar-grid{
     grid-template-rows:repeat(6,minmax(60px,1fr));

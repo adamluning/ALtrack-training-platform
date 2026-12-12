@@ -191,6 +191,35 @@ h4{
   font-size:17px;
 }
 
+.overview-heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+}
+
+.sport-icon{
+  display:inline-flex;
+  width:16px;
+  height:16px;
+  flex:0 0 16px;
+  align-items:center;
+  justify-content:center;
+  vertical-align:middle;
+}
+.sport-icon svg{
+  width:100%;
+  height:100%;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.sport-icon-running{color:#4ade80;}
+.sport-icon-cycling{color:#60a5fa;}
+.sport-select{width:100%;min-width:0;}
+
 .overview-metrics{
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
