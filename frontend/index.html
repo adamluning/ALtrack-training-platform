@@ -157,6 +157,7 @@
                 <div class="sport-selector" role="group" aria-label="Stats sport">
                     <button type="button" class="sport-option is-active" data-sport="running" aria-pressed="true"><span class="sport-icon sport-icon-running" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="17" cy="5" r="2"/><path d="m14 22 2-9-3-3 1-6M9 15l3-3 4 1M6 22l3-6"/></svg></span>Running</button>
                     <button type="button" class="sport-option" data-sport="cycling" aria-pressed="false"><span class="sport-icon sport-icon-cycling" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="17" r="4"/><circle cx="18" cy="17" r="4"/><path d="m6 17 4-8h4l4 8M9 13h6m-5-4-2-2m4 0h3"/></svg></span>Cycling</button>
+                    <button type="button" class="sport-option" data-sport="combined" aria-pressed="false">Combined</button>
                 </div>
             </div>
             <div class="overview-metrics">
@@ -168,12 +169,12 @@
                 <article class="overview-metric">
                     <span class="overview-metric-label">Time</span>
                     <strong id="overview-duration">0 min</strong>
-                    <span class="overview-metric-note">completed sessions</span>
+                    <span class="overview-metric-note">completed</span>
                 </article>
                 <article class="overview-metric">
                     <span class="overview-metric-label">Sessions</span>
                     <strong id="overview-sessions">0</strong>
-                    <span class="overview-metric-note">completed this month</span>
+                    <span class="overview-metric-note">completed sessions</span>
                 </article>
             </div>
         </section>
@@ -237,6 +238,7 @@
                             <div class="sport-selector" role="group" aria-label="Stats sport">
                                 <button type="button" class="sport-option is-active" data-sport="running" aria-pressed="true"><span class="sport-icon sport-icon-running" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="17" cy="5" r="2"/><path d="m14 22 2-9-3-3 1-6M9 15l3-3 4 1M6 22l3-6"/></svg></span>Running</button>
                                 <button type="button" class="sport-option" data-sport="cycling" aria-pressed="false"><span class="sport-icon sport-icon-cycling" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="17" r="4"/><circle cx="18" cy="17" r="4"/><path d="m6 17 4-8h4l4 8M9 13h6m-5-4-2-2m4 0h3"/></svg></span>Cycling</button>
+                                <button type="button" class="sport-option" data-sport="combined" aria-pressed="false">Combined</button>
                             </div>
                         </div>
                         <div id="yearly-metric-control">
@@ -340,11 +342,11 @@
 </div>
 
 <script src="vendor/chart.umd.min.js"></script>
-<script src="js/app-core.js?v=5"></script>
+<script src="js/app-core.js?v=6"></script>
 <script src="js/auth.js?v=3"></script>
 <script src="js/sessions.js?v=4"></script>
 <script src="js/goals.js?v=4"></script>
-<script src="js/stats.js?v=4"></script>
+<script src="js/stats.js?v=5"></script>
 <script src="js/personal-bests.js?v=5"></script>
 </body>
 

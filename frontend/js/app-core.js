@@ -6,7 +6,7 @@ let isGuest = localStorage.getItem("isGuest") === "true"
 
 let currentYear = new Date().getFullYear()
 let currentMonth = new Date().getMonth() + 1
-let selectedSport = localStorage.getItem("selected_sport") === "cycling" ? "cycling" : "running"
+let selectedSport = ["cycling", "combined"].includes(localStorage.getItem("selected_sport")) ? localStorage.getItem("selected_sport") : "running"
 
 let calendarData = {}
 let selectedDate = null
@@ -259,6 +259,7 @@ function bootApp(){
 }
 
 function bindSportSelector() {
+    updateYearlyMetricAvailability()
     document.querySelectorAll(".sport-option").forEach(button => {
         const selected = button.dataset.sport === selectedSport
         button.classList.toggle("is-active", selected)
@@ -271,6 +272,7 @@ function bindSportSelector() {
                 option.classList.toggle("is-active", active)
                 option.setAttribute("aria-pressed", String(active))
             })
+            updateYearlyMetricAvailability()
             loadStats()
             loadOverviewStats()
             const now = new Date()
@@ -279,6 +281,23 @@ function bindSportSelector() {
             }
         }
     })
+}
+
+function updateYearlyMetricAvailability() {
+    const distanceOption = document.querySelector('[data-metric="distance"]')
+    const durationOption = document.querySelector('[data-metric="duration"]')
+    if (!distanceOption || !durationOption) return
+    distanceOption.hidden = selectedSport === "combined"
+    if (selectedSport === "combined") {
+        distanceOption.classList.remove("is-active")
+        distanceOption.setAttribute("aria-pressed", "false")
+        durationOption.classList.add("is-active")
+        durationOption.setAttribute("aria-pressed", "true")
+    }
+}
+
+function getEntrySport() {
+    return selectedSport === "cycling" ? "cycling" : "running"
 }
 
 function sportIcon(sport) {
@@ -473,7 +492,7 @@ function closeAllRowMenus() {
 document.addEventListener('click', () => closeAllRowMenus())
 
 function showAddGoalForm() {
-    document.getElementById("goal-sport").value = selectedSport
+    document.getElementById("goal-sport").value = getEntrySport()
     document.getElementById("add-goal-panel").style.display = "block"
     document.getElementById("show-add-goal-button").style.display = "none"
 }
@@ -484,11 +503,11 @@ function hideAddGoalForm() {
     document.getElementById("goal-title").value = ""
     document.getElementById("goal-target").value = ""
     document.getElementById("goal-date").value = ""
-    document.getElementById("goal-sport").value = selectedSport
+    document.getElementById("goal-sport").value = getEntrySport()
 }
 
 function showManualVolumeForm() {
-    document.getElementById("mv-sport").value = selectedSport
+    document.getElementById("mv-sport").value = getEntrySport()
     document.getElementById("manual-volume").style.display = "block"
     document.getElementById("show-manual-volume-button").style.display = "none"
 }
@@ -500,11 +519,11 @@ function hideManualVolumeForm() {
     document.getElementById("mv-month").value = ""
     document.getElementById("mv-distance").value = ""
     document.getElementById("mv-duration").value = ""
-    document.getElementById("mv-sport").value = selectedSport
+    document.getElementById("mv-sport").value = getEntrySport()
 }
 
 function showAddPBForm() {
-    document.getElementById("pb-sport").value = selectedSport
+    document.getElementById("pb-sport").value = getEntrySport()
     document.getElementById("add-pb-panel").style.display = "block"
     document.getElementById("show-add-pb-button").style.display = "none"
 }
@@ -514,13 +533,13 @@ function hideAddPBForm() {
     document.getElementById("show-add-pb-button").style.display = "inline-flex"
     document.getElementById("pb-distance").value = ""
     document.getElementById("pb-time").value = ""
-    document.getElementById("pb-sport").value = selectedSport
+    document.getElementById("pb-sport").value = getEntrySport()
 }
 
 function showAddSessionForm() {
     const panel = document.getElementById("add-session-panel")
     panel.style.display = "block"
-    document.getElementById("session-sport").value = selectedSport
+    document.getElementById("session-sport").value = getEntrySport()
     document.getElementById("session-date").value = selectedDate || getDateString(new Date())
     panel.scrollIntoView({ behavior: "smooth", block: "center" })
     document.getElementById("session-title").focus({ preventScroll: true })
@@ -530,6 +549,6 @@ function hideAddSessionForm() {
     document.getElementById("add-session-panel").style.display = "none"
     document.getElementById("session-title").value = ""
     document.getElementById("session-desc").value = ""
-    document.getElementById("session-sport").value = selectedSport
+    document.getElementById("session-sport").value = getEntrySport()
 }
 

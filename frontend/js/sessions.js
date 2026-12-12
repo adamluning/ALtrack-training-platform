@@ -38,7 +38,7 @@ function updateCompletedSessionCount() {
     if (!countEl) return
     const completedCount = Object.values(calendarData)
         .flat()
-        .filter(session => session.completed && (session.sport || "running") === selectedSport).length
+        .filter(session => session.completed && (selectedSport === "combined" || (session.sport || "running") === selectedSport)).length
     countEl.textContent = String(completedCount)
 }
 

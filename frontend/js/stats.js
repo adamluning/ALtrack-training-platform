@@ -4,6 +4,35 @@ async function loadStats(){
     loadYearlyStats()
 }
 
+function getStatsSports(sport = selectedSport) {
+    return sport === "combined" ? ["running", "cycling"] : [sport]
+}
+
+function addMonthlyStats(a, b) {
+    return {
+        monthly_distance_km: (Number(a?.monthly_distance_km) || 0) + (Number(b?.monthly_distance_km) || 0),
+        monthly_duration_min: (Number(a?.monthly_duration_min) || 0) + (Number(b?.monthly_duration_min) || 0)
+    }
+}
+
+function getGuestMonthlyStats(year, month, sport) {
+    const yearlyStats = sport === "cycling" ? guestCyclingYearlyStats : guestYearlyStats
+    const monthData = yearlyStats[year]?.[month - 1]
+    return { monthly_distance_km: Number(monthData?.distance_km) || 0, monthly_duration_min: Number(monthData?.duration_min) || 0 }
+}
+
+async function fetchMonthlySportStats(year, month, sport) {
+    if (isGuest) return getGuestMonthlyStats(year, month, sport)
+    const res = await authFetch(`/api/stats/month?year=${year}&month=${month}&sport=${sport}`)
+    return res ? res.json() : null
+}
+
+async function fetchMonthlyStats(year, month, sport = selectedSport) {
+    const parts = await Promise.all(getStatsSports(sport).map(item => fetchMonthlySportStats(year, month, item)))
+    if (parts.some(part => !part)) return null
+    return parts.reduce(addMonthlyStats, { monthly_distance_km: 0, monthly_duration_min: 0 })
+}
+
 function setupChartResizeObservers() {
     const monthlyContainer = document.getElementById("monthly-panel")
     if (monthlyContainer && !monthlyChartResizeObserver) {
@@ -29,19 +58,8 @@ async function getPreviousMonthsAverage(monthsBack = 3, sport = selectedSport) {
             year -= 1
         }
 
-        if (isGuest) {
-            const yearlyStats = sport === "cycling" ? guestCyclingYearlyStats : guestYearlyStats
-            const monthData = yearlyStats[year]?.[month - 1]
-            const d = Number(monthData?.distance_km) || 0
-            const t = Number(monthData?.duration_min) || 0
-            if (d > 0) distances.push(d)
-            if (t > 0) durations.push(t)
-            continue
-        }
-
-        const res = await authFetch(`/api/stats/month?year=${year}&month=${month}&sport=${sport}`)
-        if (!res) continue
-        const monthData = await res.json()
+        const monthData = await fetchMonthlyStats(year, month, sport)
+        if (!monthData) continue
         const d = Number(monthData.monthly_distance_km) || 0
         const t = Number(monthData.monthly_duration_min) || 0
         if (d > 0) distances.push(d)
@@ -65,18 +83,8 @@ async function loadMonthlyStats() {
     const requestId = ++monthlyStatsRequestId
     const sport = selectedSport
     let data = { monthly_distance_km: 0, monthly_duration_min: 0 }
-    if (isGuest) {
-        const yearlyStats = sport === "cycling" ? guestCyclingYearlyStats : guestYearlyStats
-        const monthData = yearlyStats[currentYear]?.[currentMonth - 1]
-        data = {
-            monthly_distance_km: Number(monthData?.distance_km) || 0,
-            monthly_duration_min: Number(monthData?.duration_min) || 0
-        }
-    } else {
-        const res = await authFetch(`/api/stats/month?year=${currentYear}&month=${currentMonth}&sport=${sport}`)
-        if (!res) return
-        data = await res.json()
-    }
+    data = await fetchMonthlyStats(currentYear, currentMonth, sport)
+    if (!data) return
 
     const safeDist = Number(data.monthly_distance_km) || 0
     const safeDur = Number(data.monthly_duration_min) || 0
@@ -102,20 +110,8 @@ async function loadOverviewStats() {
     const sport = selectedSport
     let data = { monthly_distance_km: 0, monthly_duration_min: 0 }
     const today = new Date()
-    if (isGuest) {
-        const yearlyStats = sport === "cycling" ? guestCyclingYearlyStats : guestYearlyStats
-        const monthData = yearlyStats[today.getFullYear()]?.[today.getMonth()]
-        data = {
-            monthly_distance_km: Number(monthData?.distance_km) || 0,
-            monthly_duration_min: Number(monthData?.duration_min) || 0
-        }
-    } else {
-        const year = today.getFullYear()
-        const month = today.getMonth() + 1
-        const res = await authFetch(`/api/stats/month?year=${year}&month=${month}&sport=${sport}`)
-        if (!res) return
-        data = await res.json()
-    }
+    data = await fetchMonthlyStats(today.getFullYear(), today.getMonth() + 1, sport)
+    if (!data) return
 
     if (requestId !== overviewStatsRequestId) return
 
@@ -270,18 +266,25 @@ async function loadYearlyStats() {
     let statsByYear = {}
 
     if (isGuest) {
-        const yearlyStats = sport === "cycling" ? guestCyclingYearlyStats : guestYearlyStats
-        statsByYear = Object.fromEntries(Object.keys(yearlyStats).map(year => [
-            year,
-            resolution === "week" ? buildGuestWeeklyStats(Number(year), yearlyStats) : yearlyStats[year]
-        ]))
+        const sports = getStatsSports(sport)
+        const years = [...new Set(sports.flatMap(item => Object.keys(item === "cycling" ? guestCyclingYearlyStats : guestYearlyStats)))].sort()
+        statsByYear = Object.fromEntries(years.map(year => {
+            const rows = sports.map(item => {
+                const yearly = item === "cycling" ? guestCyclingYearlyStats : guestYearlyStats
+                return resolution === "week" ? buildGuestWeeklyStats(Number(year), yearly) : yearly[year]
+            })
+            return [year, combineVolumeRows(rows)]
+        }))
     } else {
         for (let i = 0; i < selectedYears.length; i++) {
             const year = selectedYears[i]
             const endpoint = resolution === "week" ? "/api/stats/year/weeks" : "/api/stats/year"
-            const res = await authFetch(`${endpoint}?year=${year}&sport=${sport}`)
-            if (!res) return
-            statsByYear[year] = await res.json()
+            const parts = await Promise.all(getStatsSports(sport).map(async item => {
+                const res = await authFetch(`${endpoint}?year=${year}&sport=${item}`)
+                return res ? res.json() : null
+            }))
+            if (parts.some(part => !part)) return
+            statsByYear[year] = combineVolumeRows(parts)
         }
     }
 
@@ -290,11 +293,24 @@ async function loadYearlyStats() {
     renderYearlyChart()
 }
 
+function combineVolumeRows(rows) {
+    const byPeriod = new Map()
+    rows.flat().forEach(row => {
+        const key = row.month ?? row.week
+        if (!byPeriod.has(key)) byPeriod.set(key, { ...row, distance_km: 0, duration_min: 0 })
+        const combined = byPeriod.get(key)
+        combined.distance_km += Number(row.distance_km) || 0
+        combined.duration_min += Number(row.duration_min) || 0
+    })
+    return [...byPeriod.values()].sort((a, b) => (a.month ?? a.week) - (b.month ?? b.week))
+}
+
 function getYearlyResolution() {
     return document.querySelector(".yearly-segmented-option.is-active[data-resolution]")?.dataset.resolution || "month"
 }
 
 function getYearlyMetric() {
+    if (selectedSport === "combined") return "duration"
     return document.querySelector(".yearly-segmented-option.is-active[data-metric]")?.dataset.metric || "distance"
 }
 
