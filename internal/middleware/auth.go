@@ -1,3 +1,4 @@
+// Provides middleware for authenticated API requests.
 package middleware
 
 import (
@@ -6,6 +7,7 @@ import (
 	"train-platform/internal/auth"
 )
 
+// AuthRequired requires a valid bearer token and attaches the user identity to the request.
 func AuthRequired() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		header := c.GetHeader("Authorization")

@@ -1,3 +1,4 @@
+// Handles account registration and login.
 package auth
 
 import (
@@ -15,12 +16,14 @@ type Handler struct {
 	Repo *Repository
 }
 
+// NewHandler creates an authentication handler backed by the user repository.
 func NewHandler() *Handler {
 	return &Handler{
 		Repo: &Repository{DB: db.DB},
 	}
 }
 
+// Register registers an account and returns a signed token.
 func (h *Handler) Register(c *gin.Context) {
 	var req struct {
 		Email    string `json:"email"`
@@ -69,6 +72,7 @@ func (h *Handler) Register(c *gin.Context) {
 	c.JSON(200, gin.H{"token": token})
 }
 
+// Login verifies credentials and returns a signed token.
 func (h *Handler) Login(c *gin.Context) {
 	var req struct {
 		Email    string `json:"email"`

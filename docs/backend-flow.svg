@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1000" viewBox="0 0 1400 1000" role="img" aria-labelledby="title desc">
+  <title id="title">ALtrack backend application flow</title>
+  <desc id="desc">Application requests enter the Go router. Training handlers, statistics services, and preview handlers return data to the browser. Persistent training data is read and written through the repository and PostgreSQL.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 5 L0 10 Z" fill="#7894a8"/></marker>
+    <style>
+      text{font-family:Segoe UI,Arial,sans-serif;fill:#e2edf5}
+      .title{font-size:36px;font-weight:700}.sub{font-size:18px;fill:#9db4c5}
+      .head{font-size:23px;font-weight:700}.body{font-size:17px;fill:#c0d0dc}
+      .file{font:15px Consolas,monospace;fill:#85d7b1}.small{font-size:15px;fill:#9db4c5}
+      .box{fill:#172b3b;stroke:#395369;stroke-width:1.5}.green{fill:#13372f;stroke:#3a9070;stroke-width:1.5}
+      .line{fill:none;stroke:#7894a8;stroke-width:2.5;marker-end:url(#arrow)}
+      .lane{fill:#102130;stroke:#304859;stroke-width:1.5;stroke-dasharray:6 6}
+    </style>
+  </defs>
+  <rect width="1400" height="1000" fill="#0b1824"/>
+  <text x="54" y="61" class="title">ALtrack backend</text>
+  <text x="54" y="91" class="sub">Application request and data flow</text>
+  <rect x="54" y="120" width="1292" height="83" rx="14" class="green"/>
+  <text x="78" y="153" class="head">Browser → Nginx</text>
+  <text x="78" y="180" class="body">The frontend sends /api/ requests. Nginx forwards them to the Go API.</text>
+  <path d="M700 203 V231" class="line"/>
+  <rect x="350" y="235" width="700" height="87" rx="14" class="box"/>
+  <text x="374" y="267" class="head">Go API and router</text>
+  <text x="374" y="295" class="file">api/main.go · internal/server/server.go</text>
+  <rect x="1065" y="225" width="281" height="130" rx="12" class="green"/>
+  <text x="1080" y="249" class="body">Authentication</text>
+  <text x="1080" y="270" class="file">auth/ · middleware/</text>
+  <text x="1080" y="292" class="small">Register / login → JWT</text>
+  <text x="1080" y="313" class="small">Verify JWT on protected routes</text>
+  <text x="1080" y="334" class="small">Attach user ID to request</text>
+  <path d="M1050 278 H1063" class="line"/>
+  <path d="M700 322 V350 H254 V379" class="line"/>
+  <path d="M700 322 V379" class="line"/>
+  <path d="M700 350 H1146 V379" class="line"/>
+  <rect x="54" y="381" width="400" height="235" rx="14" class="box"/>
+  <text x="76" y="417" class="head">Training requests</text>
+  <text x="76" y="445" class="file">training/handlers.go</text>
+  <text x="76" y="477" class="body">Protected by JWT middleware</text>
+  <text x="76" y="503" class="body">Sessions, goals and personal bests</text>
+  <text x="76" y="529" class="body">Create, read, update, delete</text>
+  <text x="76" y="573" class="file">training/validation.go</text>
+  <text x="76" y="597" class="small">Checks submitted training values</text>
+  <rect x="500" y="381" width="400" height="235" rx="14" class="box"/>
+  <text x="522" y="417" class="head">Statistics requests</text>
+  <text x="522" y="445" class="file">training/stats_service_handlers.go</text>
+  <text x="522" y="477" class="body">Protected by JWT middleware</text>
+  <text x="522" y="511" class="file">training/stats_service.go</text>
+  <text x="522" y="541" class="body">Combine sports and calculate totals</text>
+  <text x="522" y="567" class="body">Monthly targets and chart series</text>
+  <rect x="946" y="381" width="400" height="235" rx="14" class="box"/>
+  <text x="968" y="417" class="head">Preview requests</text>
+  <text x="968" y="445" class="file">training/preview.go</text>
+  <text x="968" y="477" class="body">Sample calendar, goals and PBs</text>
+  <text x="968" y="511" class="file">training/stats_service.go</text>
+  <text x="968" y="541" class="body">Generate sample chart volumes</text>
+  <text x="968" y="580" class="small">No user records required</text>
+  <path d="M254 616 V652 H477 V682" class="line"/>
+  <path d="M700 616 V682" class="line"/>
+  <rect x="350" y="685" width="700" height="100" rx="14" class="green"/>
+  <text x="374" y="720" class="head">Training repository</text>
+  <text x="374" y="747" class="file">training/repository.go</text>
+  <text x="374" y="770" class="small">SQL queries for sessions, goals, personal bests and volume totals</text>
+  <path d="M700 785 V815" class="line"/>
+  <rect x="350" y="818" width="700" height="77" rx="14" class="box"/>
+  <text x="374" y="850" class="head">PostgreSQL</text>
+  <text x="374" y="878" class="small">internal/db/db.go opens the connection · migrations define the schema</text>
+  <rect x="54" y="925" width="1292" height="48" rx="10" class="lane"/>
+  <text x="76" y="955" class="body">Response path: handlers return JSON through the API and Nginx. The browser renders the result.</text>
+</svg>

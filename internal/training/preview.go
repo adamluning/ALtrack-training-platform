@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// previewDate parses the browser date used for preview data.
 func previewDate(c *gin.Context) (time.Time, bool) {
 	date, err := time.Parse("2006-01-02", c.Query("today"))
 	if err != nil || date.Year() < 1900 || date.Year() > 9998 {
@@ -19,6 +20,7 @@ func previewDate(c *gin.Context) (time.Time, bool) {
 	return date, true
 }
 
+// PreviewCalendarHandler returns sample sessions for the requested month.
 func PreviewCalendarHandler(c *gin.Context) {
 	today, ok := previewDate(c)
 	if !ok {
@@ -47,6 +49,7 @@ func PreviewCalendarHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, result)
 }
 
+// PreviewGoalsHandler returns sample goals for the requested year.
 func PreviewGoalsHandler(c *gin.Context) {
 	today, ok := previewDate(c)
 	if !ok {
@@ -64,6 +67,7 @@ func PreviewGoalsHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, goals)
 }
 
+// PreviewPBsHandler returns sample personal bests.
 func PreviewPBsHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, []PB{
 		{ID: 1, Sport: "running", Distance: "5 km", Time: "00:26:05"},

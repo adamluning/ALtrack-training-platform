@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// statsRequest reads and validates common statistics request parameters.
 func statsRequest(c *gin.Context, preview bool) (StatsSource, []string, bool) {
 	sports, ok := statsSports(c.Query("sport"))
 	if !ok {
@@ -34,6 +35,7 @@ func statsRequest(c *gin.Context, preview bool) (StatsSource, []string, bool) {
 	return StatsSource{UserID: c.GetInt("user_id"), Preview: preview, BaseYear: baseYear, PreviewToday: today}, sports, true
 }
 
+// serveStatsSummary returns the monthly statistics summary for a user or preview.
 func serveStatsSummary(c *gin.Context, preview bool) {
 	source, sports, ok := statsRequest(c, preview)
 	if !ok {
@@ -53,6 +55,7 @@ func serveStatsSummary(c *gin.Context, preview bool) {
 	c.JSON(http.StatusOK, summary)
 }
 
+// serveStatsSeries returns chart series for the requested range of years.
 func serveStatsSeries(c *gin.Context, preview bool) {
 	source, sports, ok := statsRequest(c, preview)
 	if !ok {
@@ -78,7 +81,11 @@ func serveStatsSeries(c *gin.Context, preview bool) {
 	c.JSON(http.StatusOK, years)
 }
 
+// StatsSummaryHandler serves the authenticated monthly summary.
 func StatsSummaryHandler(c *gin.Context)        { serveStatsSummary(c, false) }
+// StatsSeriesHandler serves authenticated chart series.
 func StatsSeriesHandler(c *gin.Context)         { serveStatsSeries(c, false) }
+// PreviewStatsSummaryHandler serves the sample monthly summary.
 func PreviewStatsSummaryHandler(c *gin.Context) { serveStatsSummary(c, true) }
+// PreviewStatsSeriesHandler serves sample chart series.
 func PreviewStatsSeriesHandler(c *gin.Context) { serveStatsSeries(c, true) }

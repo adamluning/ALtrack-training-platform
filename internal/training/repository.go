@@ -21,6 +21,7 @@ Structure:
 		DeletePB
 -------------------------------------------------------------------- */
 
+// Handles database access for training records and statistics.
 package training
 
 import (
@@ -33,6 +34,7 @@ import (
 var ErrSessionUnavailable = errors.New("You can complete this session on its scheduled date.")
 var ErrStrengthDuration = errors.New("Enter a duration in minutes.")
 
+// CreateSession inserts a training session.
 func CreateSession(userID int, title, desc string, date time.Time, completed bool, notes string, distance_km float64, duration_min int, sport string) error {
 	query := `INSERT INTO sessions (user_id, title, description, session_date, completed, notes, distance_km, duration_min, sport)
 	          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`
@@ -43,6 +45,7 @@ func CreateSession(userID int, title, desc string, date time.Time, completed boo
 	return err
 }
 
+// GetSessionsGroupedByDay loads a month's sessions grouped by date.
 func GetSessionsGroupedByDay(userID, year, month int) (map[string][]Session, error) {
 	query := `
 		SELECT id, title, description, session_date, completed, notes, distance_km, duration_min, sport
@@ -77,6 +80,7 @@ func GetSessionsGroupedByDay(userID, year, month int) (map[string][]Session, err
 	return result, nil
 }
 
+// GetSessionsByMonth loads a flat list of sessions for a month.
 func GetSessionsByMonth(userID, year, month int) ([]Session, error) {
 	query := `SELECT id, title, description, session_date, completed, notes, sport
 			  FROM sessions
@@ -108,6 +112,7 @@ func GetSessionsByMonth(userID, year, month int) ([]Session, error) {
 	return sessions, nil
 }
 
+// CompleteSession checks eligibility and marks a session complete with its volume.
 func CompleteSession(userID int, id int64, distance_km float64, duration_min int) error {
 	var sport string
 	var date time.Time
@@ -124,6 +129,7 @@ func CompleteSession(userID int, id int64, distance_km float64, duration_min int
 	return err
 }
 
+// UpdateSession updates session details and training volume.
 func UpdateSession(userID int, id int64, title, desc, notes string, distance_km float64, duration_min int, sport string) error {
 	query := `UPDATE sessions
 			  SET title=$1,
@@ -137,18 +143,21 @@ func UpdateSession(userID int, id int64, title, desc, notes string, distance_km 
 	return err
 }
 
+// CreateSessionNote saves a note on a session.
 func CreateSessionNote(userID int, id int64, note string) error {
 	query := `UPDATE sessions SET notes=$1 WHERE user_id=$2 AND id=$3`
 	_, err := db.DB.Exec(query, note, userID, id)
 	return err
 }
 
+// DeleteSession deletes a user's session.
 func DeleteSession(userID int, id int64) error {
 	query := `DELETE FROM sessions WHERE user_id=$1 AND id=$2`
 	_, err := db.DB.Exec(query, userID, id)
 	return err
 }
 
+// CreateGoal inserts a training goal.
 func CreateGoal(userID int, title, target string, date time.Time, sport string) error {
 	query := `INSERT INTO goals (user_id, title, target, end_date, sport)
 	          VALUES ($1,$2,$3,$4,$5)`
@@ -159,6 +168,7 @@ func CreateGoal(userID int, title, target string, date time.Time, sport string) 
 	return err
 }
 
+// GetGoalsByYear loads goals with end dates in the requested year.
 func GetGoalsByYear(userID, year int) ([]Goal, error) {
 	query := `SELECT id, title, target, end_date, status, sport
 			  FROM goals
@@ -188,12 +198,14 @@ func GetGoalsByYear(userID, year int) ([]Goal, error) {
 	return goals, nil
 }
 
+// UpdateGoalStatus changes a goal's status.
 func UpdateGoalStatus(userID int, id int64, status string) error {
 	query := `UPDATE goals SET status=$1 WHERE user_id=$2 AND id=$3`
 	_, err := db.DB.Exec(query, status, userID, id)
 	return err
 }
 
+// UpdateGoal updates a goal's details.
 func UpdateGoal(userID int, id int64, title, target, endDate, sport string) error {
 	query := `UPDATE goals
 			  SET title=$1,
@@ -205,12 +217,14 @@ func UpdateGoal(userID int, id int64, title, target, endDate, sport string) erro
 	return err
 }
 
+// DeleteGoal deletes a user's goal.
 func DeleteGoal(userID int, id int64) error {
 	query := `DELETE FROM goals WHERE user_id=$1 AND id=$2`
 	_, err := db.DB.Exec(query, userID, id)
 	return err
 }
 
+// GetMonthlyStats sums completed training volume for a month and sport.
 func GetMonthlyStats(userID, year, month int, sport string) (float64, int, error) {
 	query := `SELECT 
 			  	  COALESCE(SUM(distance_km),0),
@@ -229,6 +243,7 @@ func GetMonthlyStats(userID, year, month int, sport string) (float64, int, error
 	return totalDistance, totalDuration, err
 }
 
+// GetYearlyStats returns monthly training totals for a year and sport.
 func GetYearlyStats(userID, year int, sport string) ([]MonthlyVolume, error) {
 	query := `SELECT 
 				  EXTRACT(MONTH FROM session_date)::int AS month,
@@ -277,6 +292,7 @@ func GetYearlyStats(userID, year int, sport string) ([]MonthlyVolume, error) {
 	return result, nil
 }
 
+// GetWeeklyStats returns weekly training totals for a year and sport.
 func GetWeeklyStats(userID, year int, sport string) ([]WeeklyVolume, error) {
 	query := `SELECT
 				  EXTRACT(WEEK FROM session_date)::int AS week,
@@ -321,6 +337,7 @@ func GetWeeklyStats(userID, year int, sport string) ([]WeeklyVolume, error) {
 	return result, nil
 }
 
+// CreatePB inserts a personal best.
 func CreatePB(userID int, distance, time, sport string) error {
 	query := `INSERT INTO pbs (user_id, distance, time, sport)
 	          VALUES ($1,$2,$3,$4)`
@@ -331,6 +348,7 @@ func CreatePB(userID int, distance, time, sport string) error {
 	return err
 }
 
+// GetPBs loads a user's personal bests.
 func GetPBs(userID int) ([]PB, error) {
 	query := `SELECT id, distance, time::text, sport
 			  FROM pbs
@@ -359,6 +377,7 @@ func GetPBs(userID int) ([]PB, error) {
 	return pbs, nil
 }
 
+// UpdatePB updates a personal best.
 func UpdatePB(userID int, id int64, distance, time, sport string) error {
 	query := `UPDATE pbs
 			  SET distance=$1,
@@ -369,6 +388,7 @@ func UpdatePB(userID int, id int64, distance, time, sport string) error {
 	return err
 }
 
+// DeletePB deletes a user's personal best.
 func DeletePB(userID int, id int64) error {
 	query := `DELETE FROM pbs WHERE user_id=$1 AND id=$2`
 	_, err := db.DB.Exec(query, userID, id)

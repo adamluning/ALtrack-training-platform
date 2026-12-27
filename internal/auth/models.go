@@ -1,3 +1,4 @@
+// Defines the user record used by authentication.
 package auth
 
 import "time"

@@ -1,3 +1,4 @@
+// Handles database access for user accounts.
 package auth
 
 import (
@@ -8,6 +9,7 @@ type Repository struct {
 	DB *sql.DB
 }
 
+// CreateUser inserts a user and returns the new ID.
 func (r *Repository) CreateUser(email, hash string) (int, error) {
 	var id int
 	err := r.DB.QueryRow(`
@@ -18,6 +20,7 @@ func (r *Repository) CreateUser(email, hash string) (int, error) {
 	return id, err
 }
 
+// GetUserByEmail looks up a user by email.
 func (r *Repository) GetUserByEmail(email string) (*User, error) {
 	u := User{}
 	err := r.DB.QueryRow(`

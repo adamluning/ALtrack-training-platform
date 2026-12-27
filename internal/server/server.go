@@ -1,3 +1,4 @@
+// Defines the HTTP router and its endpoints.
 package server
 
 import (
@@ -8,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// New builds the router and registers API routes.
 func New() *gin.Engine {
 	r := gin.Default()
 

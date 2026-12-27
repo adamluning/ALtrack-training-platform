@@ -17,6 +17,7 @@ type StatsSource struct {
 	PreviewToday time.Time
 }
 
+// statsSports expands a sport selection into the sports to aggregate.
 func statsSports(sport string) ([]string, bool) {
 	if sport == "combined" {
 		return []string{"running", "cycling", "strength"}, true
@@ -41,6 +42,7 @@ type StatsSummary struct {
 	CompletedSessions int     `json:"completed_sessions"`
 }
 
+// monthly loads monthly distance and duration for the selected sports.
 func (s StatsSource) monthly(year, month int, sports []string) (float64, int, error) {
 	var distance float64
 	var duration int
@@ -61,6 +63,7 @@ func (s StatsSource) monthly(year, month int, sports []string) (float64, int, er
 	return distance, duration, nil
 }
 
+// summary calculates monthly totals, comparison targets, and session counts.
 func (s StatsSource) summary(year, month int, sports []string) (StatsSummary, error) {
 	d, t, err := s.monthly(year, month, sports)
 	if err != nil {
@@ -123,6 +126,7 @@ type StatsYear struct {
 	TotalDuration int          `json:"total_duration_min"`
 }
 
+// series builds a monthly or weekly chart series and its yearly totals.
 func (s StatsSource) series(year int, resolution string, sports []string) (StatsYear, error) {
 	n := 12
 	if resolution == "week" {
@@ -178,6 +182,7 @@ func (s StatsSource) series(year int, resolution string, sports []string) (Stats
 	return result, nil
 }
 
+// countCompletedStatsSessions counts completed sessions for the selected month and sports.
 func countCompletedStatsSessions(userID, year, month int, sports []string) (int, error) {
 	count := 0
 	for _, sport := range sports {
@@ -195,6 +200,7 @@ func countCompletedStatsSessions(userID, year, month int, sports []string) (int,
 }
 
 // Preview data is deterministic and never accesses a user's records.
+// previewMonths generates deterministic monthly volumes for preview charts.
 func previewMonths(year, baseYear int, sport string) []MonthlyVolume {
 	distances := []float64{32, 38, 44, 52, 61, 70, 76, 74, 66, 54, 44, 36}
 	durations := []float64{190, 220, 245, 285, 335, 390, 420, 410, 370, 305, 250, 200}
@@ -230,6 +236,7 @@ func previewMonths(year, baseYear int, sport string) []MonthlyVolume {
 	return rows
 }
 
+// previewWeeks distributes preview monthly volumes across ISO weeks.
 func previewWeeks(year, baseYear int, sport string) []WeeklyVolume {
 	rows := make([]WeeklyVolume, 53)
 	var durations [53]float64

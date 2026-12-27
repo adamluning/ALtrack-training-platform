@@ -1,3 +1,4 @@
+// Handles API requests for training sessions, goals, statistics, and personal bests.
 package training
 
 import (
@@ -9,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// GetCalendarHandler returns sessions grouped by date for the requested month.
 func GetCalendarHandler(c *gin.Context) {
 	userID := c.GetInt("user_id")
 
@@ -23,6 +25,7 @@ func GetCalendarHandler(c *gin.Context) {
 	c.JSON(200, data)
 }
 
+// CreateSessionHandler creates a session from the request.
 func CreateSessionHandler(c *gin.Context) {
 	if c.GetBool("is_guest") {
 		c.JSON(403, gin.H{"error": "guest users cannot modify data"})
@@ -63,6 +66,7 @@ func CreateSessionHandler(c *gin.Context) {
 	c.JSON(201, gin.H{"status": "created"})
 }
 
+// GetSessionsHandler returns a list of sessions for the requested month.
 func GetSessionsHandler(c *gin.Context) {
 	userID := c.GetInt("user_id")
 
@@ -77,6 +81,7 @@ func GetSessionsHandler(c *gin.Context) {
 	c.JSON(200, sessions)
 }
 
+// CompleteSessionHandler records completion and volume for a session.
 func CompleteSessionHandler(c *gin.Context) {
 	if c.GetBool("is_guest") {
 		c.JSON(403, gin.H{"error": "guest users cannot modify data"})
@@ -113,6 +118,7 @@ func CompleteSessionHandler(c *gin.Context) {
 	c.JSON(200, gin.H{"status": "completed"})
 }
 
+// UpdateSessionHandler updates a session from the request.
 func UpdateSessionHandler(c *gin.Context) {
 	if c.GetBool("is_guest") {
 		c.JSON(403, gin.H{"error": "guest users cannot modify data"})
@@ -159,6 +165,7 @@ func UpdateSessionHandler(c *gin.Context) {
 	c.JSON(200, gin.H{"status": "updated"})
 }
 
+// CreateSessionNoteHandler saves a note submitted for a session.
 func CreateSessionNoteHandler(c *gin.Context) {
 	if c.GetBool("is_guest") {
 		c.JSON(403, gin.H{"error": "guest users cannot modify data"})
@@ -180,6 +187,7 @@ func CreateSessionNoteHandler(c *gin.Context) {
 	c.JSON(200, gin.H{"status": "noted"})
 }
 
+// DeleteSessionHandler deletes a session from the request.
 func DeleteSessionHandler(c *gin.Context) {
 	if c.GetBool("is_guest") {
 		c.JSON(403, gin.H{"error": "guest users cannot modify data"})
@@ -197,6 +205,7 @@ func DeleteSessionHandler(c *gin.Context) {
 	c.JSON(200, gin.H{"status": "deleted"})
 }
 
+// CreateGoalHandler creates a goal from the request.
 func CreateGoalHandler(c *gin.Context) {
 	if c.GetBool("is_guest") {
 		c.JSON(403, gin.H{"error": "guest users cannot modify data"})
@@ -238,6 +247,7 @@ func CreateGoalHandler(c *gin.Context) {
 	c.JSON(201, gin.H{"status": "created"})
 }
 
+// GetGoalsHandler returns goals for the requested year.
 func GetGoalsHandler(c *gin.Context) {
 	userID := c.GetInt("user_id")
 
@@ -251,6 +261,7 @@ func GetGoalsHandler(c *gin.Context) {
 	c.JSON(200, goals)
 }
 
+// UpdateGoalHandler updates a goal from the request.
 func UpdateGoalHandler(c *gin.Context) {
 	if c.GetBool("is_guest") {
 		c.JSON(403, gin.H{"error": "guest users cannot modify data"})
@@ -290,6 +301,7 @@ func UpdateGoalHandler(c *gin.Context) {
 	c.JSON(200, gin.H{"status": "updated"})
 }
 
+// UpdateGoalStatusHandler validates and changes a goal's status.
 func UpdateGoalStatusHandler(c *gin.Context) {
 	if c.GetBool("is_guest") {
 		c.JSON(403, gin.H{"error": "guest users cannot modify data"})
@@ -318,6 +330,7 @@ func UpdateGoalStatusHandler(c *gin.Context) {
 	c.JSON(200, gin.H{"status": "updated"})
 }
 
+// DeleteGoalHandler deletes a goal from the request.
 func DeleteGoalHandler(c *gin.Context) {
 	if c.GetBool("is_guest") {
 		c.JSON(403, gin.H{"error": "guest users cannot modify data"})
@@ -335,6 +348,7 @@ func DeleteGoalHandler(c *gin.Context) {
 	c.JSON(200, gin.H{"status": "deleted"})
 }
 
+// GetMonthlyStatsHandler returns monthly distance and duration for a sport.
 func GetMonthlyStatsHandler(c *gin.Context) {
 	userID := c.GetInt("user_id")
 
@@ -358,6 +372,7 @@ func GetMonthlyStatsHandler(c *gin.Context) {
 	})
 }
 
+// GetYearlyStatsHandler returns monthly totals for a requested year.
 func GetYearlyStatsHandler(c *gin.Context) {
 	userID := c.GetInt("user_id")
 
@@ -377,6 +392,7 @@ func GetYearlyStatsHandler(c *gin.Context) {
 	c.JSON(200, data)
 }
 
+// GetWeeklyStatsHandler returns weekly totals for a requested year.
 func GetWeeklyStatsHandler(c *gin.Context) {
 	userID := c.GetInt("user_id")
 	year, err := strconv.Atoi(c.Query("year"))
@@ -398,6 +414,7 @@ func GetWeeklyStatsHandler(c *gin.Context) {
 	c.JSON(200, data)
 }
 
+// AddOldStatsHandler records historical volume as a completed session.
 func AddOldStatsHandler(c *gin.Context) {
 	if c.GetBool("is_guest") {
 		c.JSON(403, gin.H{"error": "guest users cannot modify data"})
@@ -451,6 +468,7 @@ func AddOldStatsHandler(c *gin.Context) {
 	c.JSON(201, gin.H{"status": "created"})
 }
 
+// CreatePBHandler creates a personal best from the request.
 func CreatePBHandler(c *gin.Context) {
 	if c.GetBool("is_guest") {
 		c.JSON(403, gin.H{"error": "guest users cannot modify data"})
@@ -484,6 +502,7 @@ func CreatePBHandler(c *gin.Context) {
 	c.JSON(201, gin.H{"status": "created"})
 }
 
+// GetPBsHandler returns the user's personal bests.
 func GetPBsHandler(c *gin.Context) {
 	userID := c.GetInt("user_id")
 
@@ -495,6 +514,7 @@ func GetPBsHandler(c *gin.Context) {
 	c.JSON(200, pbs)
 }
 
+// UpdatePBHandler updates a personal best from the request.
 func UpdatePBHandler(c *gin.Context) {
 	if c.GetBool("is_guest") {
 		c.JSON(403, gin.H{"error": "guest users cannot modify data"})
@@ -533,6 +553,7 @@ func UpdatePBHandler(c *gin.Context) {
 	c.JSON(200, gin.H{"status": "updated"})
 }
 
+// DeletePBHandler deletes a personal best from the request.
 func DeletePBHandler(c *gin.Context) {
 	if c.GetBool("is_guest") {
 		c.JSON(403, gin.H{"error": "guest users cannot modify data"})

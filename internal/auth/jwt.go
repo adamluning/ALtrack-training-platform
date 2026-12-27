@@ -1,3 +1,4 @@
+// Creates and verifies authentication tokens.
 package auth
 
 import (
@@ -40,6 +41,7 @@ type Claims struct {
 	jwt.RegisteredClaims
 }
 
+// GenerateToken signs a token containing the user identity and expiration.
 func GenerateToken(userID int, email string) (string, error) {
 	claims := Claims{
 		UserID: userID,
@@ -54,6 +56,7 @@ func GenerateToken(userID int, email string) (string, error) {
 	return token.SignedString(getJWTSecret())
 }
 
+// ValidateToken parses and verifies a signed token.
 func ValidateToken(tokenStr string) (*Claims, error) {
 	token, err := jwt.ParseWithClaims(tokenStr, &Claims{}, func(token *jwt.Token) (interface{}, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {

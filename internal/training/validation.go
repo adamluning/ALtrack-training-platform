@@ -9,6 +9,7 @@ import (
 	"time"
 )
 
+// validateSessionFields checks that a session has a title and description.
 func validateSessionFields(title, description string) error {
 	if strings.TrimSpace(title) == "" || strings.TrimSpace(description) == "" {
 		return errors.New("Fill both session title and description.")
@@ -16,6 +17,7 @@ func validateSessionFields(title, description string) error {
 	return nil
 }
 
+// validateVolume checks distance and duration values for a sport.
 func validateVolume(distance float64, duration int, sport string) error {
 	if math.IsNaN(distance) || math.IsInf(distance, 0) || distance < 0 || duration < 0 {
 		return errors.New("Distance and duration must be nonnegative.")
@@ -26,6 +28,7 @@ func validateVolume(distance float64, duration int, sport string) error {
 	return nil
 }
 
+// validateGoal checks the goal title, target, and end date.
 func validateGoal(title, target, date string) error {
 	if strings.TrimSpace(title) == "" || strings.TrimSpace(target) == "" {
 		return errors.New("Fill both goal title and target.")
@@ -36,6 +39,7 @@ func validateGoal(title, target, date string) error {
 	return nil
 }
 
+// validatePB checks the personal best distance and time format.
 func validatePB(distance, value string) error {
 	if strings.TrimSpace(distance) == "" || value == "" {
 		return errors.New("Fill both PB distance and time.")

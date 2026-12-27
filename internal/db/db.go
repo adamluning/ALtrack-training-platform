@@ -1,3 +1,4 @@
+// Manages the PostgreSQL connection.
 package db
 
 import (
@@ -11,6 +12,7 @@ import (
 
 var DB *sql.DB
 
+// Init opens the database connection and verifies it is reachable.
 func Init() {
     host := os.Getenv("DB_HOST")
     port := os.Getenv("DB_PORT")

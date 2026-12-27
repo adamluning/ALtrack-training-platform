@@ -1,3 +1,4 @@
+// Starts the training API and initializes its dependencies.
 package main
 
 import (
@@ -8,6 +9,7 @@ import (
 	"github.com/joho/godotenv"
 )
 
+// main starts the API and connects to the database.
 func main() {
 	err := godotenv.Load()
 	if err != nil {

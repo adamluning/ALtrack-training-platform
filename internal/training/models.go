@@ -1,3 +1,4 @@
+// Defines training records and supported sports.
 package training
 
 import "strings"
@@ -39,6 +40,7 @@ type MonthlyVolume struct {
 	Sport       string  `json:"sport"`
 }
 
+// NormalizeSport normalizes a sport name and reports whether it is supported.
 func NormalizeSport(sport string) (string, bool) {
 	switch strings.ToLower(strings.TrimSpace(sport)) {
 	case "", "running":
