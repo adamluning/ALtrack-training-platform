@@ -28,13 +28,6 @@ let selectedYears = [
     new Date().getFullYear()
 ]
 
-let guestCalendarData = {}
-let guestGoals = []
-let guestPBs = []
-let guestYearlyStats = {}
-let guestCyclingYearlyStats = {}
-let guestStrengthYearlyStats = {}
-let guestMonthlyStats = { monthly_distance_km: 0, monthly_duration_min: 0 }
 let monthlyChart = null
 let yearlyChart = null
 let cachedMonthlyChartInputs = null // { safeDist, safeDur, distanceGoal, durationGoal }
@@ -57,10 +50,6 @@ function getLocalDateString(date = new Date()) {
     return `${year}-${month}-${day}`
 }
 
-function isFutureSession(session) {
-    return Boolean(session?.date && session.date > getLocalDateString())
-}
-
 function prevMonth() {
     currentMonth--
     if (currentMonth === 0) {
@@ -81,161 +70,12 @@ function nextMonth() {
     loadMonthlyStats()
 }
 
-// ===== Guest sample data =====
-function prepareGuestSampleData() {
-    const now = new Date()
-    const today = getDateString(now)
-    const twoDaysAgo = new Date(now)
-    twoDaysAgo.setDate(twoDaysAgo.getDate() - 2)
-    const preDate = getDateString(twoDaysAgo)
-
-    guestCalendarData = {}
-    guestCalendarData[today] = [
-        {
-            id: "guest-1",
-            sport: "running",
-            title: "Recovery run",
-            description: "Easy recovery run.",
-            date: today,
-            completed: false,
-            notes: "Plan to finish after work",
-        }
-    ]
-    guestCalendarData[preDate] = [
-        {
-            id: "guest-2",
-            sport: "running",
-            title: "Threshold session",
-            description: "10 km tempo with steady pace.",
-            date: preDate,
-            completed: true,
-            distance_km: 12.0,
-            duration_min: 68,
-            notes: "Strong finish, felt controlled.",
-        }
-    ]
-    guestCalendarData[preDate].push({
-        id: "guest-3",
-        sport: "cycling",
-        title: "Endurance ride",
-        description: "Steady ride on rolling roads.",
-        date: preDate,
-        completed: true,
-        distance_km: 32,
-        duration_min: 74,
-        notes: "Kept a comfortable pace."
-    })
-
-    guestGoals = [
-        { id: "goal-1", sport: "running", title: "Run 600 km this year", target: "600 km", end_date: `${now.getFullYear()}-12-31` },
-        { id: "goal-2", sport: "cycling", title: "Ride 2,000 km", target: "2,000 km", end_date: `${now.getFullYear()}-12-31` },
-        { id: "goal-3", sport: "running", title: "Set new PB at 5k race", target: "Sub 25 min", end_date: `${now.getFullYear()}-09-30` }
-    ]
-
-    guestPBs = [
-        { id: "pb-1", sport: "running", distance: "5 km", time: "00:26:05" },
-        { id: "pb-2", sport: "running", distance: "10 km", time: "00:54:30" },
-        { id: "pb-3", sport: "cycling", distance: "40 km time trial", time: "01:05:00" }
-    ]
-
-    const baseDistances = [32, 38, 44, 52, 61, 70, 76, 74, 66, 54, 44, 36]
-    const baseDurations = [190, 220, 245, 285, 335, 390, 420, 410, 370, 305, 250, 200]
-
-    function seededRng(seed) {
-        let value = seed
-        return () => {
-            value = (value * 1664525 + 1013904223) % 4294967296
-            return value / 4294967296
-        }
-    }
-
-    guestYearlyStats = {}
-    guestCyclingYearlyStats = {}
-    guestStrengthYearlyStats = {}
-    selectedYears.forEach(year => {
-        const rng = seededRng(year * 1234567)
-        guestYearlyStats[year] = baseDistances.map((distance, monthIndex) => {
-            if (year > currentYear - 4) {
-                const trend = 1 + (monthIndex - 1.5) * 0.1
-                const seasonality = 0.5 + rng() * 0.4
-                const yearShift = 1 - (currentYear - year) * 0.2
-
-                const distance_km = Math.max(0, distance * trend * seasonality * yearShift + (rng() - 0.5) * 4)
-                const duration_min = Math.max(0, baseDurations[monthIndex] * trend * seasonality * yearShift + (rng() - 0.5) * 12)
-
-                return {
-                    distance_km: Number(distance_km.toFixed(1)),
-                    duration_min: Math.round(duration_min)
-                }
-            } else {
-                return { distance_km: 0, duration_min: 0 }
-            }
-        })
-        guestCyclingYearlyStats[year] = guestYearlyStats[year].map(month => ({
-            distance_km: Number((month.distance_km * 3.2).toFixed(1)),
-            duration_min: Math.round(month.duration_min * 2.4)
-        }))
-        guestStrengthYearlyStats[year] = guestYearlyStats[year].map(month => ({
-            distance_km: 0,
-            duration_min: Math.round(month.duration_min * 0.65)
-        }))
-    })
-
-    const currentMonthIndex = now.getMonth()
-    const currentMonthStats = guestYearlyStats[currentYear]?.[currentMonthIndex]
-    guestMonthlyStats = {
-        monthly_distance_km: currentMonthStats?.distance_km || 0,
-        monthly_duration_min: currentMonthStats?.duration_min || 0
-    }
+async function fetchPreviewData(path, params = {}) {
+    const query = new URLSearchParams({ ...params, today: getLocalDateString() })
+    const res = await fetch(`/api/preview/${path}?${query}`)
+    if (!res.ok) return null
+    return res.json()
 }
-
-function getIsoWeekNumber(year, monthIndex, day) {
-    const date = new Date(Date.UTC(year, monthIndex, day))
-    const weekday = (date.getUTCDay() + 6) % 7
-    date.setUTCDate(date.getUTCDate() - weekday + 3)
-
-    const isoYear = date.getUTCFullYear()
-    const firstThursday = new Date(Date.UTC(isoYear, 0, 4))
-    const firstWeekday = (firstThursday.getUTCDay() + 6) % 7
-    firstThursday.setUTCDate(firstThursday.getUTCDate() - firstWeekday + 3)
-
-    return 1 + Math.round((date - firstThursday) / 604800000)
-}
-
-function buildGuestWeeklyStats(year, yearlyStats = guestYearlyStats) {
-    const months = yearlyStats[year] || []
-    const weeks = Array.from({ length: 53 }, (_, index) => ({
-        year,
-        week: index + 1,
-        distance_km: 0,
-        duration_min: 0
-    }))
-
-    months.forEach((monthData, monthIndex) => {
-        const daysInMonth = new Date(year, monthIndex + 1, 0).getDate()
-        const daysByWeek = new Map()
-
-        for (let day = 1; day <= daysInMonth; day++) {
-            const week = getIsoWeekNumber(year, monthIndex, day)
-            if (week >= 1 && week <= weeks.length) {
-                daysByWeek.set(week, (daysByWeek.get(week) || 0) + 1)
-            }
-        }
-
-        daysByWeek.forEach((dayCount, week) => {
-            const weekData = weeks[week - 1]
-            weekData.distance_km += (Number(monthData.distance_km) || 0) * dayCount / daysInMonth
-            weekData.duration_min += (Number(monthData.duration_min) || 0) * dayCount / daysInMonth
-        })
-    })
-
-    weeks.forEach(week => {
-        week.distance_km = Number(week.distance_km.toFixed(1))
-        week.duration_min = Math.round(week.duration_min)
-    })
-    return weeks
-}
-
 // ===== App lifecycle =====
 function bootApp(){
     document.getElementById("landing-page").style.display = "none"
@@ -247,10 +87,6 @@ function bootApp(){
     setAppMessage("")
     document.getElementById("overview-month").innerText =
         `${MONTH_NAMES[currentMonth - 1]} ${currentYear}`
-
-    if (isGuest) {
-        prepareGuestSampleData()
-    }
 
     updateTopbar()
     bindSportSelector()
@@ -281,10 +117,6 @@ function bindSportSelector() {
             updateYearlyMetricAvailability()
             loadStats()
             loadOverviewStats()
-            const now = new Date()
-            if (currentYear === now.getFullYear() && currentMonth === now.getMonth() + 1) {
-                updateCompletedSessionCount()
-            }
         }
     })
 }
@@ -382,6 +214,11 @@ async function authFetch(url, options = {}) {
     if (res.status === 401) {
         forceLogout()
         return
+    }
+
+    if (!res.ok) {
+        const data = await res.clone().json().catch(() => null)
+        setAppMessage(data?.error || "Request failed.")
     }
 
     return res

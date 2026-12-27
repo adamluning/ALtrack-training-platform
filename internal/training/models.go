@@ -21,6 +21,7 @@ type Session struct {
 	DistanceKm  float64 `json:"distance_km"`
 	DurationMin int     `json:"duration_min"`
 	Sport       string  `json:"sport"`
+	CanComplete bool    `json:"can_complete"`
 }
 
 type PB struct {

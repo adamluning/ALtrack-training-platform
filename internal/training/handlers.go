@@ -1,9 +1,9 @@
 package training
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -42,6 +42,10 @@ func CreateSessionHandler(c *gin.Context) {
 		return
 	}
 	s.Sport = sport
+	if err := validateSessionFields(s.Title, s.Description); err != nil {
+		c.JSON(400, gin.H{"error": err.Error()})
+		return
+	}
 
 	// parse date
 	parsedDate, err := time.Parse("2006-01-02", s.Date)
@@ -50,7 +54,7 @@ func CreateSessionHandler(c *gin.Context) {
 		return
 	}
 
-	err = CreateSession(userID, s.Title, s.Description, parsedDate, s.Completed, s.Notes, 0.0, 0, s.Sport)
+	err = CreateSession(userID, s.Title, s.Description, parsedDate, false, s.Notes, 0.0, 0, s.Sport)
 	if err != nil {
 		c.JSON(500, gin.H{"error": err.Error()})
 		return
@@ -93,8 +97,16 @@ func CompleteSessionHandler(c *gin.Context) {
 		return
 	}
 
+	if err := validateVolume(body.DistanceKm, body.DurationMin, ""); err != nil {
+		c.JSON(400, gin.H{"error": err.Error()})
+		return
+	}
 	err := CompleteSession(userID, id, body.DistanceKm, body.DurationMin)
 	if err != nil {
+		if errors.Is(err, ErrSessionUnavailable) || errors.Is(err, ErrStrengthDuration) {
+			c.JSON(400, gin.H{"error": err.Error()})
+			return
+		}
 		c.JSON(500, gin.H{"error": err.Error()})
 		return
 	}
@@ -129,6 +141,15 @@ func UpdateSessionHandler(c *gin.Context) {
 		return
 	}
 	body.Sport = sport
+	if err := validateSessionFields(body.Title, body.Description); err != nil {
+		c.JSON(400, gin.H{"error": err.Error()})
+		return
+	}
+	if err := validateVolume(body.DistanceKm, body.DurationMin, ""); err != nil {
+		c.JSON(400, gin.H{"error": err.Error()})
+		return
+	}
+	if body.Sport == "strength" { body.DistanceKm = 0 }
 
 	err := UpdateSession(userID, id, body.Title, body.Description, body.Note, body.DistanceKm, body.DurationMin, body.Sport)
 	if err != nil {
@@ -189,6 +210,7 @@ func CreateGoalHandler(c *gin.Context) {
 		c.JSON(400, gin.H{"error": "invalid body"})
 		return
 	}
+	if g.EndDate == "" { g.EndDate = time.Now().Format("2006") + "-12-31" }
 
 	// parse date
 	parsedDate, err := time.Parse("2006-01-02", g.EndDate)
@@ -202,6 +224,10 @@ func CreateGoalHandler(c *gin.Context) {
 		return
 	}
 	g.Sport = sport
+	if err := validateGoal(g.Title, g.Target, g.EndDate); err != nil {
+		c.JSON(400, gin.H{"error": err.Error()})
+		return
+	}
 
 	err = CreateGoal(userID, g.Title, g.Target, parsedDate, g.Sport)
 	if err != nil {
@@ -252,6 +278,10 @@ func UpdateGoalHandler(c *gin.Context) {
 		return
 	}
 	body.Sport = sport
+	if err := validateGoal(body.Title, body.Target, body.EndDate); err != nil {
+		c.JSON(400, gin.H{"error": err.Error()})
+		return
+	}
 	err := UpdateGoal(userID, id, body.Title, body.Target, body.EndDate, body.Sport)
 	if err != nil {
 		c.JSON(500, gin.H{"error": err.Error()})
@@ -390,6 +420,14 @@ func AddOldStatsHandler(c *gin.Context) {
 	if mv.Sport == "strength" {
 		mv.DistanceKm = 0
 	}
+	if err := validateVolume(mv.DistanceKm, mv.DurationMin, mv.Sport); err != nil {
+		c.JSON(400, gin.H{"error": err.Error()})
+		return
+	}
+	if mv.DurationMin <= 0 || (mv.Sport != "strength" && mv.DistanceKm <= 0) {
+		c.JSON(400, gin.H{"error": "Fill all fields to add monthly volume."})
+		return
+	}
 
 	// parse date
 	date := ""
@@ -426,8 +464,8 @@ func CreatePBHandler(c *gin.Context) {
 		c.JSON(400, gin.H{"error": "invalid body"})
 		return
 	}
-	if strings.TrimSpace(pb.Distance) == "" {
-		c.JSON(400, gin.H{"error": "distance is required"})
+	if err := validatePB(pb.Distance, pb.Time); err != nil {
+		c.JSON(400, gin.H{"error": err.Error()})
 		return
 	}
 	sport, validSport := NormalizeSport(pb.Sport)
@@ -437,14 +475,7 @@ func CreatePBHandler(c *gin.Context) {
 	}
 	pb.Sport = sport
 
-	// Validate format HH:MM:SS
-	_, err := time.Parse("15:04:05", pb.Time)
-	if err != nil {
-		c.JSON(400, gin.H{"error": "time must be HH:MM:SS"})
-		return
-	}
-
-	err = CreatePB(userID, pb.Distance, pb.Time, pb.Sport)
+	err := CreatePB(userID, pb.Distance, pb.Time, pb.Sport)
 	if err != nil {
 		c.JSON(500, gin.H{"error": err.Error()})
 		return
@@ -483,8 +514,8 @@ func UpdatePBHandler(c *gin.Context) {
 		c.JSON(400, gin.H{"error": "invalid body"})
 		return
 	}
-	if strings.TrimSpace(body.Distance) == "" {
-		c.JSON(400, gin.H{"error": "distance is required"})
+	if err := validatePB(body.Distance, body.Time); err != nil {
+		c.JSON(400, gin.H{"error": err.Error()})
 		return
 	}
 	sport, validSport := NormalizeSport(body.Sport)

@@ -6,7 +6,7 @@ async function loadGoals() {
 
     let goals = []
     if (isGuest) {
-        goals = guestGoals.filter(g => g.end_date.startsWith(`${year}-`))
+        goals = await fetchPreviewData("goals", { year })
     } else {
         const res = await authFetch(`/api/goals?year=${year}`)
         if (!res) return
@@ -106,18 +106,12 @@ function editGoal(id) {
 
     const now = new Date()
     const year = now.getFullYear()
-    const goals = isGuest ? guestGoals : window.__lastLoadedGoals
     // We don't keep a separate goals cache. Simplest approach: refetch.
     ;(async () => {
-        let goal
-        if (isGuest) {
-            goal = guestGoals.find(g => g.id === id)
-        } else {
-            const res = await authFetch(`/api/goals?year=${year}`)
-            if (!res) return
-            const list = await res.json()
-            goal = list.find(g => g.id === id)
-        }
+        const res = await authFetch(`/api/goals?year=${year}`)
+        if (!res?.ok) return
+        const list = await res.json()
+        const goal = list?.find(g => g.id === id)
         if (!goal) return
 
         row.innerHTML = `
@@ -159,16 +153,12 @@ async function saveGoalEdit(id) {
     const end_date = document.getElementById(`edit-goal-date-${id}`)?.value || ''
     const sport = document.getElementById(`edit-goal-sport-${id}`)?.value || "running"
 
-    if (!title || !target || !end_date) {
-        setAppMessage("Fill all goal fields.")
-        return
-    }
-
-    await authFetch(`/api/goals/${id}`, {
+    const res = await authFetch(`/api/goals/${id}`, {
         method: 'PUT',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({ title, target, end_date, sport })
     })
+    if (!res?.ok) return
 
     loadGoals()
 }
@@ -185,19 +175,9 @@ async function addGoal() {
     const title = document.getElementById("goal-title").value
     const target = document.getElementById("goal-target").value
     const sport = document.getElementById("goal-sport").value
-    let date = document.getElementById("goal-date").value
+    const date = document.getElementById("goal-date").value
 
-    if (!date) {
-        const year = new Date().getFullYear()
-        date = `${year}-12-31`
-    }
-
-    if(!title || !target){
-        setAppMessage("Fill both goal title and target.")
-        return
-    }
-
-    await authFetch("/api/goals", {
+    const res = await authFetch("/api/goals", {
         method: "POST",
         headers: {"Content-Type":"application/json"},
         body: JSON.stringify({
@@ -207,6 +187,7 @@ async function addGoal() {
             sport
         })
     })
+    if (!res?.ok) return
 
     hideAddGoalForm()
     loadGoals()

@@ -24,10 +24,14 @@ Structure:
 package training
 
 import (
+	"errors"
 	"log"
 	"time"
 	"train-platform/internal/db"
 )
+
+var ErrSessionUnavailable = errors.New("You can complete this session on its scheduled date.")
+var ErrStrengthDuration = errors.New("Enter a duration in minutes.")
 
 func CreateSession(userID int, title, desc string, date time.Time, completed bool, notes string, distance_km float64, duration_min int, sport string) error {
 	query := `INSERT INTO sessions (user_id, title, description, session_date, completed, notes, distance_km, duration_min, sport)
@@ -66,6 +70,7 @@ func GetSessionsGroupedByDay(userID, year, month int) (map[string][]Session, err
 		}
 
 		s.Date = date.Format("2006-01-02")
+		s.CanComplete = !s.Completed && s.Date <= time.Now().Format("2006-01-02")
 		result[s.Date] = append(result[s.Date], s)
 	}
 
@@ -104,12 +109,18 @@ func GetSessionsByMonth(userID, year, month int) ([]Session, error) {
 }
 
 func CompleteSession(userID int, id int64, distance_km float64, duration_min int) error {
+	var sport string
+	var date time.Time
+	err := db.DB.QueryRow(`SELECT sport, session_date FROM sessions WHERE user_id=$1 AND id=$2`, userID, id).Scan(&sport, &date)
+	if err != nil { return err }
+	if date.Format("2006-01-02") > time.Now().Format("2006-01-02") { return ErrSessionUnavailable }
+	if sport == "strength" && duration_min <= 0 { return ErrStrengthDuration }
 	query := `UPDATE sessions
 			  SET completed=true,
 				  distance_km=CASE WHEN sport='strength' THEN 0::double precision ELSE $1::double precision END,
 				  duration_min=$2
 			  WHERE user_id=$3 AND id=$4`
-	_, err := db.DB.Exec(query, distance_km, duration_min, userID, id)
+	_, err = db.DB.Exec(query, distance_km, duration_min, userID, id)
 	return err
 }
 

@@ -3,7 +3,8 @@ async function loadCalendar() {
     console.log("loadCalendar() called")
 
     if (isGuest) {
-        calendarData = guestCalendarData
+        calendarData = await fetchPreviewData("calendar", { year: currentYear, month: currentMonth })
+        if (!calendarData) return
     } else {
         const res = await authFetch(`/api/calendar?year=${currentYear}&month=${currentMonth}`)
         if (!res) return
@@ -21,25 +22,12 @@ async function loadCalendar() {
         selectedDate = isCurrentMonth ? today : `${visibleMonth}-01`
     }
 
-    if (currentYear === new Date().getFullYear() && currentMonth === new Date().getMonth() + 1) {
-        updateCompletedSessionCount()
-    }
-
     renderCalendar(currentYear, currentMonth)
 
     if (selectedDate) {
         selectDay(selectedDate)
     }
     if (isGuest) applyGuestReadOnlyUI()
-}
-
-function updateCompletedSessionCount() {
-    const countEl = document.getElementById("overview-sessions")
-    if (!countEl) return
-    const completedCount = Object.values(calendarData)
-        .flat()
-        .filter(session => session.completed && (selectedSport === "combined" || (session.sport || "running") === selectedSport)).length
-    countEl.textContent = String(completedCount)
 }
 
 function formatDuration(totalMinutes) {
@@ -146,7 +134,7 @@ function renderSessionCard(s){
     const disabledAttr = isGuest ? "disabled" : ""
 
     if (!s.completed) {
-        if (isFutureSession(s)) {
+        if (!s.can_complete) {
             leftActions.push(`<button class="btn-primary" disabled title="This session can be completed on its scheduled date">Available ${htmlEscape(s.date)}</button>`)
         } else {
             leftActions.push(`<button class="btn-primary" ${disabledAttr} ${canEditSession ? `onclick="completeSession(${s.id})"` : ""}>Complete</button>`)
@@ -201,23 +189,9 @@ async function addSession() {
 
     const title = document.getElementById("session-title").value
     const desc = document.getElementById("session-desc").value
-    let date = document.getElementById("session-date").value
+    const date = document.getElementById("session-date").value
 
-    if (!date) {
-        if (selectedDate) {
-            date = selectedDate
-        } else {
-            const now = new Date()
-            date = now.toISOString().split("T")[0]
-        }
-    }
-
-    if(!title || !desc){
-        setAppMessage("Fill both session title and description.")
-        return
-    }
-
-    await authFetch("/api/sessions", {
+    const res = await authFetch("/api/sessions", {
         method: "POST",
         headers: {"Content-Type":"application/json"},
         body: JSON.stringify({
@@ -229,6 +203,7 @@ async function addSession() {
             sport: document.getElementById("session-sport").value
         })
     })
+    if (!res?.ok) return
 
     document.getElementById("session-title").value = ""
     document.getElementById("session-desc").value = ""
@@ -251,10 +226,6 @@ async function completeSession(id) {
     if(!card) return
     if(card.querySelector(".volume-box")) return
     const session = (calendarData[selectedDate] || []).find(item => Number(item.id) === Number(id))
-    if (isFutureSession(session)) {
-        setAppMessage("You can complete this session on its scheduled date.")
-        return
-    }
 
     const vol = document.createElement("div")
     vol.className = "volume-box"
@@ -275,20 +246,12 @@ async function submitVolume(id) {
     }
 
     const session = (calendarData[selectedDate] || []).find(item => Number(item.id) === Number(id))
-    if (isFutureSession(session)) {
-        setAppMessage("You can complete this session on its scheduled date.")
-        return
-    }
 
     const distance = session?.sport === "strength" ? 0 : parseFloat(document.getElementById(`dist-${id}`)?.value || 0)
     const duration = parseInt(document.getElementById(`dur-${id}`).value || 0)
-    if (session?.sport === "strength" && duration <= 0) {
-        setAppMessage("Enter a duration in minutes.")
-        return
-    }
 
 
-    await authFetch(`/api/sessions/${id}/complete`, {
+    const res = await authFetch(`/api/sessions/${id}/complete`, {
         method: "PUT",
         headers: {"Content-Type":"application/json"},
         body: JSON.stringify({
@@ -296,6 +259,7 @@ async function submitVolume(id) {
             duration_min: duration
         })
     })
+    if (!res?.ok) return
 
     await loadCalendar()
     loadStats()
@@ -421,12 +385,7 @@ async function saveSessionEdit(id) {
     const distance = parseFloat(document.getElementById(`edit-dist-${id}`)?.value || 0)
     const duration = parseInt(document.getElementById(`edit-dur-${id}`)?.value || 0)
     const sport = document.getElementById(`edit-sport-${id}`)?.value || "running"
-    if (sport === "strength" && document.getElementById(`edit-dur-${id}`) && duration <= 0) {
-        setAppMessage("Enter a duration in minutes.")
-        return
-    }
-
-    await authFetch(`/api/sessions/${id}`, {
+    const res = await authFetch(`/api/sessions/${id}`, {
         method: 'PUT',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
@@ -438,6 +397,7 @@ async function saveSessionEdit(id) {
             sport
         })
     })
+    if (!res?.ok) return
 
     await loadCalendar()
     loadStats()

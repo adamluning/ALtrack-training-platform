@@ -29,6 +29,11 @@ func New() *gin.Engine {
 
 	r.POST("/auth/register", authHandler.Register)
 	r.POST("/auth/login", authHandler.Login)
+	r.GET("/preview/stats/summary", training.PreviewStatsSummaryHandler)
+	r.GET("/preview/stats/series", training.PreviewStatsSeriesHandler)
+	r.GET("/preview/calendar", training.PreviewCalendarHandler)
+	r.GET("/preview/goals", training.PreviewGoalsHandler)
+	r.GET("/preview/pbs", training.PreviewPBsHandler)
 
 	protected := r.Group("/")
 	protected.Use(middleware.AuthRequired())
@@ -52,6 +57,8 @@ func New() *gin.Engine {
 	protected.GET("/stats/year", training.GetYearlyStatsHandler)
 	protected.GET("/stats/year/weeks", training.GetWeeklyStatsHandler)
 	protected.POST("/stats/manual", training.AddOldStatsHandler)
+	protected.GET("/stats/summary", training.StatsSummaryHandler)
+	protected.GET("/stats/series", training.StatsSeriesHandler)
 
 	protected.POST("/pbs", training.CreatePBHandler)
 	protected.GET("/pbs", training.GetPBsHandler)

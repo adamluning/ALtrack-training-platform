@@ -52,7 +52,6 @@ async function guestLogin() {
             localStorage.setItem("auth_token", AUTH_TOKEN)
             localStorage.setItem("isGuest", "true")
             isGuest = true
-            prepareGuestSampleData()
             setAuthError("")
             bootApp()
         } else {

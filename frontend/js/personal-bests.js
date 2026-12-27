@@ -4,7 +4,7 @@ async function loadPersonalBests() {
 
     let pbs = []
     if (isGuest) {
-        pbs = guestPBs
+        pbs = await fetchPreviewData("pbs")
     } else {
         const res = await authFetch(`/api/pbs`)
         if (!res) return
@@ -64,15 +64,10 @@ function editPersonalBest(id) {
     if (!row) return
 
     ;(async () => {
-        let pb
-        if (isGuest) {
-            pb = guestPBs.find(p => p.id === id)
-        } else {
-            const res = await authFetch(`/api/pbs`)
-            if (!res) return
-            const list = await res.json()
-            pb = list.find(p => p.id === id)
-        }
+        const res = await authFetch("/api/pbs")
+        if (!res?.ok) return
+        const list = await res.json()
+        const pb = list?.find(p => p.id === id)
         if (!pb) return
 
         row.innerHTML = `
@@ -109,26 +104,14 @@ async function savePersonalBestEdit(id) {
     const time = document.getElementById(`edit-pb-time-${id}`)?.value || ''
     const sport = document.getElementById(`edit-pb-sport-${id}`)?.value || "running"
 
-    if (!distance || !time) {
-        setAppMessage("Fill both PB distance and time.")
-        return
-    }
-    if (!isValidTime(time)) {
-        setAppMessage("Time must be in hh:mm:ss format.")
-        return
-    }
-
-    await authFetch(`/api/pbs/${id}`, {
+    const res = await authFetch(`/api/pbs/${id}`, {
         method: 'PUT',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({ distance, time, sport })
     })
+    if (!res?.ok) return
 
     loadPersonalBests()
-}
-
-function isValidTime(t) {
-    return /^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$/.test(t);
 }
 
 async function addPersonalBest() {
@@ -143,17 +126,7 @@ async function addPersonalBest() {
     let time = document.getElementById("pb-time").value
     const sport = document.getElementById("pb-sport").value
 
-    if(!distance || !time){
-        setAppMessage("Fill both PB distance and time.")
-        return
-    }
-
-    if (!isValidTime(time)) {
-        setAppMessage("Time must be in hh:mm:ss format.")
-        return;
-    }
-
-    await authFetch("/api/pbs", {
+    const res = await authFetch("/api/pbs", {
         method: "POST",
         headers: {"Content-Type":"application/json"},
         body: JSON.stringify({
@@ -162,6 +135,7 @@ async function addPersonalBest() {
             sport
         })
     })
+    if (!res?.ok) return
 
     hideAddPBForm()
     loadPersonalBests()
