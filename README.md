@@ -1,12 +1,12 @@
 # Training Platform
 
-A full-stack web application for planning and tracking running training — schedule sessions, log distance and duration, set goals, record personal bests, and visualize training volume over time.
+A full-stack web application for planning and tracking training — schedule sessions, log distance and duration, set goals, record personal bests, and visualize training volume over time.
 
 Live at: [altrack.se](https://altrack.se/)
 
 ## Features
 
-- **Training calendar** — schedule and browse running sessions by date
+- **Training calendar** — schedule and browse sessions by date
 - **Session logging** — record distance, duration, description, and post-session notes; mark sessions as completed
 - **Goals** — set targets with a title, target value, and end date to work towards
 - **Personal bests** — track your best times across distances
