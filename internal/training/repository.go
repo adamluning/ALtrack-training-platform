@@ -106,7 +106,7 @@ func GetSessionsByMonth(userID, year, month int) ([]Session, error) {
 func CompleteSession(userID int, id int64, distance_km float64, duration_min int) error {
 	query := `UPDATE sessions
 			  SET completed=true,
-				  distance_km=$1,
+				  distance_km=CASE WHEN sport='strength' THEN 0::double precision ELSE $1::double precision END,
 				  duration_min=$2
 			  WHERE user_id=$3 AND id=$4`
 	_, err := db.DB.Exec(query, distance_km, duration_min, userID, id)
@@ -118,7 +118,7 @@ func UpdateSession(userID int, id int64, title, desc, notes string, distance_km 
 			  SET title=$1,
 				  description=$2,
 				  notes=$3,
-				  distance_km=$4,
+				  distance_km=CASE WHEN $6='strength' THEN 0::double precision ELSE $4::double precision END,
 				  duration_min=$5,
 				  sport=$6
 			  WHERE user_id=$7 AND id=$8`

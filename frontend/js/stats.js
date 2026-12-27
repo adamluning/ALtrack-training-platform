@@ -5,7 +5,11 @@ async function loadStats(){
 }
 
 function getStatsSports(sport = selectedSport) {
-    return sport === "combined" ? ["running", "cycling"] : [sport]
+    return sport === "combined" ? ["running", "cycling", "strength"] : [sport]
+}
+
+function getGuestSportStats(sport) {
+    return sport === "strength" ? guestStrengthYearlyStats : sport === "cycling" ? guestCyclingYearlyStats : guestYearlyStats
 }
 
 function addMonthlyStats(a, b) {
@@ -16,7 +20,7 @@ function addMonthlyStats(a, b) {
 }
 
 function getGuestMonthlyStats(year, month, sport) {
-    const yearlyStats = sport === "cycling" ? guestCyclingYearlyStats : guestYearlyStats
+    const yearlyStats = getGuestSportStats(sport)
     const monthData = yearlyStats[year]?.[month - 1]
     return { monthly_distance_km: Number(monthData?.distance_km) || 0, monthly_duration_min: Number(monthData?.duration_min) || 0 }
 }
@@ -117,7 +121,9 @@ async function loadOverviewStats() {
 
     const distance = Number(data.monthly_distance_km) || 0
     const duration = Number(data.monthly_duration_min) || 0
-    document.getElementById("overview-distance").textContent = `${distance.toFixed(1)} km`
+    document.getElementById("overview-distance").closest(".overview-metric").style.display = ["strength", "combined"].includes(sport) ? "none" : ""
+    document.querySelector(".overview-metrics").style.gridTemplateColumns = ["strength", "combined"].includes(sport) ? "repeat(2,minmax(0,1fr))" : ""
+    document.getElementById("overview-distance").textContent = sport === "strength" ? "—" : `${distance.toFixed(1)} km`
     document.getElementById("overview-duration").textContent = formatDuration(duration)
 }
 
@@ -134,11 +140,12 @@ function renderMonthlyChart() {
         monthlyChart = null
     }
 
+    const durationOnly = ["strength", "combined"].includes(selectedSport)
     const chartData = {
-        labels: ["Distance", "Time"],
+        labels: durationOnly ? ["Time"] : ["Distance", "Time"],
         datasets: [{
             label: "Monthly progress",
-            data: [0, 0],
+            data: durationOnly ? [0] : [0, 0],
             backgroundColor: "transparent",
             barThickness: 76
         }]
@@ -169,7 +176,7 @@ function renderMonthlyChart() {
                 cornerRadius: 10,
                 callbacks: {
                     label: (context) => {
-                        return context.dataIndex === 0 ? `${safeDist.toFixed(1)} km` : `${safeDur.toFixed(0)} min`
+                        return !durationOnly && context.dataIndex === 0 ? `${safeDist.toFixed(1)} km` : `${safeDur.toFixed(0)} min`
                     }
                 }
             }
@@ -187,9 +194,9 @@ function renderMonthlyChart() {
             const { ctx, chartArea } = chart
             if (!chartArea) return
             const meta = chart.getDatasetMeta(0)
-            const distanceBar = meta.data[0]
-            const durationBar = meta.data[1]
-            if (!distanceBar || !durationBar) return
+            const distanceBar = durationOnly ? null : meta.data[0]
+            const durationBar = meta.data[durationOnly ? 0 : 1]
+            if (!durationBar || (!durationOnly && !distanceBar)) return
 
             const plotHeight = chartArea.bottom - chartArea.top
             const targetHeight = plotHeight * 0.72
@@ -250,7 +257,7 @@ function renderMonthlyChart() {
                 ctx.fillText(goalText, bar.x, chartArea.bottom + 14)
             }
 
-            drawColumn(distanceBar, safeDist, distanceGoal, 'Distance (km)', `${safeDist.toFixed(1)} km`, `${distanceGoal.toFixed(1)} km goal`, ['#16a34a', '#4ade80'])
+            if (distanceBar) drawColumn(distanceBar, safeDist, distanceGoal, 'Distance (km)', `${safeDist.toFixed(1)} km`, `${distanceGoal.toFixed(1)} km goal`, ['#16a34a', '#4ade80'])
             drawColumn(durationBar, safeDur, durationGoal, 'Time (min)', `${safeDur.toFixed(0)} min`, `${durationGoal.toFixed(0)} min goal`, ['#2563eb', '#60a5fa'])
             ctx.restore()
         }
@@ -267,10 +274,10 @@ async function loadYearlyStats() {
 
     if (isGuest) {
         const sports = getStatsSports(sport)
-        const years = [...new Set(sports.flatMap(item => Object.keys(item === "cycling" ? guestCyclingYearlyStats : guestYearlyStats)))].sort()
+        const years = [...new Set(sports.flatMap(item => Object.keys(getGuestSportStats(item))))].sort()
         statsByYear = Object.fromEntries(years.map(year => {
             const rows = sports.map(item => {
-                const yearly = item === "cycling" ? guestCyclingYearlyStats : guestYearlyStats
+                const yearly = getGuestSportStats(item)
                 return resolution === "week" ? buildGuestWeeklyStats(Number(year), yearly) : yearly[year]
             })
             return [year, combineVolumeRows(rows)]
@@ -295,7 +302,7 @@ async function loadYearlyStats() {
 
 function combineVolumeRows(rows) {
     const byPeriod = new Map()
-    rows.flat().forEach(row => {
+    rows.flat().filter(Boolean).forEach(row => {
         const key = row.month ?? row.week
         if (!byPeriod.has(key)) byPeriod.set(key, { ...row, distance_km: 0, duration_min: 0 })
         const combined = byPeriod.get(key)
@@ -310,7 +317,7 @@ function getYearlyResolution() {
 }
 
 function getYearlyMetric() {
-    if (selectedSport === "combined") return "duration"
+    if (["combined", "strength"].includes(selectedSport)) return "duration"
     return document.querySelector(".yearly-segmented-option.is-active[data-metric]")?.dataset.metric || "distance"
 }
 
@@ -473,11 +480,11 @@ async function addMonthlyVolume() {
 
     const year = parseInt(document.getElementById("mv-year").value)
     const month = parseInt(document.getElementById("mv-month").value)
-    const distance = parseFloat(document.getElementById("mv-distance").value)
-    const duration = parseInt(document.getElementById("mv-duration").value)
     const sport = document.getElementById("mv-sport").value
+    const distance = sport === "strength" ? 0 : parseFloat(document.getElementById("mv-distance").value)
+    const duration = parseInt(document.getElementById("mv-duration").value)
 
-    if(!year || !month || !distance || !duration){
+    if(!year || !month || (sport !== "strength" && !distance) || !duration){
         setAppMessage("Fill all fields to add monthly volume.")
         document.getElementById("mv-year").value = ""
         document.getElementById("mv-month").value = ""

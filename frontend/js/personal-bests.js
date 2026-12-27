@@ -88,7 +88,7 @@ function editPersonalBest(id) {
                 </div>
                 <div class="session-edit-field">
                     <label>Sport</label>
-                    <select id="edit-pb-sport-${id}" class="sport-select"><option value="running" ${(pb.sport || "running") === "running" ? "selected" : ""}>Running</option><option value="cycling" ${pb.sport === "cycling" ? "selected" : ""}>Cycling</option></select>
+                    <select id="edit-pb-sport-${id}" class="sport-select">${sportOptions(pb.sport)}</select>
                 </div>
             </div>
             <div class="pb-edit-actions">

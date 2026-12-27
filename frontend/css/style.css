@@ -1,6 +1,6 @@
-@import url("base.css");
+@import url("base.css?v=4");
 @import url("landing.css");
 @import url("auth.css");
 @import url("sessions.css");
 @import url("goals.css");
-@import url("stats.css");
+@import url("stats.css?v=5");

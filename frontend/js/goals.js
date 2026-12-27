@@ -137,7 +137,7 @@ function editGoal(id) {
                 </div>
                 <div class="session-edit-field">
                     <label>Sport</label>
-                    <select id="edit-goal-sport-${id}" class="sport-select"><option value="running" ${(goal.sport || "running") === "running" ? "selected" : ""}>Running</option><option value="cycling" ${goal.sport === "cycling" ? "selected" : ""}>Cycling</option></select>
+                    <select id="edit-goal-sport-${id}" class="sport-select">${sportOptions(goal.sport)}</select>
                 </div>
             </div>
             <div class="goal-edit-actions">

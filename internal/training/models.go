@@ -44,6 +44,8 @@ func NormalizeSport(sport string) (string, bool) {
 		return "running", true
 	case "cycling":
 		return "cycling", true
+	case "strength":
+		return "strength", true
 	default:
 		return "", false
 	}

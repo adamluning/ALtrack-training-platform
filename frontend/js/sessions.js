@@ -167,7 +167,7 @@ function renderSessionCard(s){
 
     const statusMarkup = s.completed
         ? `<span class="status-badge completed">${checkIcon} Done</span>
-           <span class="session-volume">${s.distance_km.toFixed(1)} km &nbsp;·&nbsp; ${timerIcon} ${s.duration_min} min</span>`
+           <span class="session-volume">${s.sport === "strength" ? "" : `${s.distance_km.toFixed(1)} km &nbsp;·&nbsp; `}${timerIcon} ${s.duration_min} min</span>`
         : `<span class="status-badge pending">${clockIcon} Pending</span>`
 
     return `
@@ -260,8 +260,8 @@ async function completeSession(id) {
     vol.className = "volume-box"
 
     vol.innerHTML = `
-        <input id="dist-${id}" placeholder="km" type="number" step="0.1">
-        <input id="dur-${id}" placeholder="min" type="number">
+        ${session?.sport === "strength" ? "" : `<input id="dist-${id}" placeholder="km" type="number" min="0" step="0.1">`}
+        <input id="dur-${id}" placeholder="min" type="number" min="1">
         <button onclick="submitVolume(${id})">Save</button>
     `
 
@@ -280,8 +280,12 @@ async function submitVolume(id) {
         return
     }
 
-    const distance = parseFloat(document.getElementById(`dist-${id}`).value || 0)
+    const distance = session?.sport === "strength" ? 0 : parseFloat(document.getElementById(`dist-${id}`)?.value || 0)
     const duration = parseInt(document.getElementById(`dur-${id}`).value || 0)
+    if (session?.sport === "strength" && duration <= 0) {
+        setAppMessage("Enter a duration in minutes.")
+        return
+    }
 
 
     await authFetch(`/api/sessions/${id}/complete`, {
@@ -352,7 +356,7 @@ function editSession(id) {
 
     const sportField = document.createElement('div')
     sportField.className = 'session-edit-field'
-    sportField.innerHTML = `<label>Sport</label><select id="edit-sport-${id}" class="sport-select"><option value="running" ${(session.sport || "running") === "running" ? "selected" : ""}>Running</option><option value="cycling" ${session.sport === "cycling" ? "selected" : ""}>Cycling</option></select>`
+    sportField.innerHTML = `<label>Sport</label><select id="edit-sport-${id}" class="sport-select">${sportOptions(session.sport)}</select>`
     form.appendChild(sportField)
 
     if (session.completed) {
@@ -360,6 +364,12 @@ function editSession(id) {
         distField.className = 'session-edit-field'
         distField.innerHTML = `<label>Distance (km)</label><input id="edit-dist-${id}" type="number" step="0.1" value="${session.distance_km.toFixed(1)}">`
         form.appendChild(distField)
+        distField.hidden = session.sport === "strength"
+        distField.style.display = distField.hidden ? "none" : ""
+        sportField.querySelector("select").addEventListener("change", () => {
+            distField.hidden = sportField.querySelector("select").value === "strength"
+            distField.style.display = distField.hidden ? "none" : ""
+        })
 
         const durField = document.createElement('div')
         durField.className = 'session-edit-field'
@@ -411,6 +421,10 @@ async function saveSessionEdit(id) {
     const distance = parseFloat(document.getElementById(`edit-dist-${id}`)?.value || 0)
     const duration = parseInt(document.getElementById(`edit-dur-${id}`)?.value || 0)
     const sport = document.getElementById(`edit-sport-${id}`)?.value || "running"
+    if (sport === "strength" && document.getElementById(`edit-dur-${id}`) && duration <= 0) {
+        setAppMessage("Enter a duration in minutes.")
+        return
+    }
 
     await authFetch(`/api/sessions/${id}`, {
         method: 'PUT',
@@ -419,7 +433,7 @@ async function saveSessionEdit(id) {
             title,
             description,
             note,
-            distance_km: distance,
+            distance_km: sport === "strength" ? 0 : distance,
             duration_min: duration,
             sport
         })

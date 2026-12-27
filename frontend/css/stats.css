@@ -2,6 +2,8 @@
 .sport-selector{
   display:inline-flex;
   align-items:center;
+  flex-wrap:wrap;
+  max-width:100%;
   gap:3px;
   padding:3px;
   background:var(--bg2);
@@ -24,6 +26,7 @@
 .sport-option:hover{transform:none;border-color:transparent;color:var(--text);}
 .sport-option.is-active{background:var(--accent);color:#052e16;}
 .sport-option.is-active .sport-icon{color:#052e16;}
+.sport-option[data-sport="strength"].is-active .sport-icon{color:#991b1b;}
 .sport-option .sport-icon{width:14px;height:14px;flex-basis:14px;}
 
 /* Flip switch */
@@ -209,6 +212,7 @@ input:checked + .slider:before {
 }
 
 @media (max-width: 640px){
+  #yearly-sport-control{flex-wrap:wrap;}
   .overview-heading{align-items:flex-start;flex-direction:column;}
   .sport-selector{align-self:flex-start;}
   #app-content{

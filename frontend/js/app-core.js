@@ -6,7 +6,7 @@ let isGuest = localStorage.getItem("isGuest") === "true"
 
 let currentYear = new Date().getFullYear()
 let currentMonth = new Date().getMonth() + 1
-let selectedSport = ["cycling", "combined"].includes(localStorage.getItem("selected_sport")) ? localStorage.getItem("selected_sport") : "running"
+let selectedSport = ["cycling", "strength", "combined"].includes(localStorage.getItem("selected_sport")) ? localStorage.getItem("selected_sport") : "running"
 
 let calendarData = {}
 let selectedDate = null
@@ -33,6 +33,7 @@ let guestGoals = []
 let guestPBs = []
 let guestYearlyStats = {}
 let guestCyclingYearlyStats = {}
+let guestStrengthYearlyStats = {}
 let guestMonthlyStats = { monthly_distance_km: 0, monthly_duration_min: 0 }
 let monthlyChart = null
 let yearlyChart = null
@@ -150,6 +151,7 @@ function prepareGuestSampleData() {
 
     guestYearlyStats = {}
     guestCyclingYearlyStats = {}
+    guestStrengthYearlyStats = {}
     selectedYears.forEach(year => {
         const rng = seededRng(year * 1234567)
         guestYearlyStats[year] = baseDistances.map((distance, monthIndex) => {
@@ -172,6 +174,10 @@ function prepareGuestSampleData() {
         guestCyclingYearlyStats[year] = guestYearlyStats[year].map(month => ({
             distance_km: Number((month.distance_km * 3.2).toFixed(1)),
             duration_min: Math.round(month.duration_min * 2.4)
+        }))
+        guestStrengthYearlyStats[year] = guestYearlyStats[year].map(month => ({
+            distance_km: 0,
+            duration_min: Math.round(month.duration_min * 0.65)
         }))
     })
 
@@ -287,8 +293,9 @@ function updateYearlyMetricAvailability() {
     const distanceOption = document.querySelector('[data-metric="distance"]')
     const durationOption = document.querySelector('[data-metric="duration"]')
     if (!distanceOption || !durationOption) return
-    distanceOption.hidden = selectedSport === "combined"
-    if (selectedSport === "combined") {
+    const durationOnly = ["combined", "strength"].includes(selectedSport)
+    distanceOption.hidden = durationOnly
+    if (durationOnly) {
         distanceOption.classList.remove("is-active")
         distanceOption.setAttribute("aria-pressed", "false")
         durationOption.classList.add("is-active")
@@ -297,10 +304,18 @@ function updateYearlyMetricAvailability() {
 }
 
 function getEntrySport() {
-    return selectedSport === "cycling" ? "cycling" : "running"
+    return selectedSport === "combined" ? "running" : selectedSport
+}
+
+function sportOptions(selected = "running") {
+    return [["running", "Running"], ["cycling", "Cycling"], ["strength", "Strength"]]
+        .map(([value, label]) => `<option value="${value}" ${(selected || "running") === value ? "selected" : ""}>${label}</option>`).join("")
 }
 
 function sportIcon(sport) {
+    if (sport === "strength") {
+        return `<span class="sport-icon sport-icon-strength" title="Strength" aria-label="Strength"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8v8m12-8v8M6 12h12M3 10v4m18-4v4"/></svg></span>`
+    }
     if (sport === "cycling") {
         return `<span class="sport-icon sport-icon-cycling" title="Cycling" aria-label="Cycling"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="17" r="4"/><circle cx="18" cy="17" r="4"/><path d="m6 17 4-8h4l4 8M9 13h6m-5-4-2-2m4 0h3"/></svg></span>`
     }
@@ -508,8 +523,16 @@ function hideAddGoalForm() {
 
 function showManualVolumeForm() {
     document.getElementById("mv-sport").value = getEntrySport()
+    syncManualSportFields()
     document.getElementById("manual-volume").style.display = "block"
     document.getElementById("show-manual-volume-button").style.display = "none"
+}
+
+function syncManualSportFields() {
+    const distance = document.getElementById("mv-distance")
+    const strength = document.getElementById("mv-sport").value === "strength"
+    distance.hidden = strength
+    distance.style.display = strength ? "none" : ""
 }
 
 function hideManualVolumeForm() {
@@ -520,6 +543,7 @@ function hideManualVolumeForm() {
     document.getElementById("mv-distance").value = ""
     document.getElementById("mv-duration").value = ""
     document.getElementById("mv-sport").value = getEntrySport()
+    syncManualSportFields()
 }
 
 function showAddPBForm() {

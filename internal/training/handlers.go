@@ -387,6 +387,9 @@ func AddOldStatsHandler(c *gin.Context) {
 		return
 	}
 	mv.Sport = sport
+	if mv.Sport == "strength" {
+		mv.DistanceKm = 0
+	}
 
 	// parse date
 	date := ""
